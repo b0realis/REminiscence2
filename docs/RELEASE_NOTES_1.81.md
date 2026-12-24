@@ -27,7 +27,7 @@ effects do not resume at an exact frame.
 
 | Automatic saves | Rewind history |
 | :---: | :---: |
-| ![Autosave browser](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.81/docs/screenshots/qol-autosaves-1.08.png) | ![Rewind browser](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.81/docs/screenshots/qol-rewind-1.08.png) |
+| ![Autosave browser](https://raw.githubusercontent.com/b0realis/REminiscence2/cfe65a8c65a91aecd41111684b808aa59489c206/docs/screenshots/qol-autosaves-1.08.png) | ![Rewind browser](https://raw.githubusercontent.com/b0realis/REminiscence2/cfe65a8c65a91aecd41111684b808aa59489c206/docs/screenshots/qol-rewind-1.08.png) |
 
 These earlier project captures illustrate the two browsers.
 
@@ -72,10 +72,10 @@ Amiga comparison across seven chapters. Physical Steam Deck and Quest play,
 a full manual playthrough and original Macintosh game assets remain unverified.
 The Mac apps are ad-hoc signed and have no Apple notarization.
 
-[Player manual](https://github.com/b0realis/REminiscence2/blob/v1.81/manual.md) ·
-[Editor guide](https://github.com/b0realis/REminiscence2/blob/v1.81/editor/README.md) ·
-[Build guide](https://github.com/b0realis/REminiscence2/blob/v1.81/docs/BUILDING.md) ·
-[Validation](https://github.com/b0realis/REminiscence2/blob/v1.81/docs/VALIDATION.md) ·
+[Player manual](https://github.com/b0realis/REminiscence2/blob/cfe65a8c65a91aecd41111684b808aa59489c206/manual.md) ·
+[Editor guide](https://github.com/b0realis/REminiscence2/blob/cfe65a8c65a91aecd41111684b808aa59489c206/editor/README.md) ·
+[Build guide](https://github.com/b0realis/REminiscence2/blob/cfe65a8c65a91aecd41111684b808aa59489c206/docs/BUILDING.md) ·
+[Validation](https://github.com/b0realis/REminiscence2/blob/cfe65a8c65a91aecd41111684b808aa59489c206/docs/VALIDATION.md) ·
 [1.80 feature overview and gallery](RELEASE_NOTES_1.80.md)
 
 With thanks to Delphine Software and everyone who has kept Flashback playable.

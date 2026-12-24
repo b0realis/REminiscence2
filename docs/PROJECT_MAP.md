@@ -4,7 +4,7 @@
 [Home](../README.md) · [Player manual](../manual.md) · [Editor guide](../editor/README.md) · [Build guide](BUILDING.md) · [Format reference](formats/README.md)
 
 This map describes the **source checkout** from 1.82 onward. The
-[1.81 source tree](https://github.com/b0realis/REminiscence2/tree/v1.81)
+[1.81 source tree](https://github.com/b0realis/REminiscence2/tree/cfe65a8c65a91aecd41111684b808aa59489c206)
 has the engine files at the root. Downloaded player packages have their own
 [launchers and asset locations](RELEASES.md).
 
