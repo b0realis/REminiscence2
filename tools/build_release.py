@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 PINS = json.loads((ROOT / 'packaging/dependencies.json').read_text())
-VERSION = re.search(r'REMINISCENCE2_VERSION "([0-9.]+)"', (ROOT / 'version.h').read_text()).group(1)
+VERSION = re.search(r'REMINISCENCE2_VERSION "([0-9.]+)"', (ROOT / 'src/version.h').read_text()).group(1)
 
 
 def run(*args, **kwargs):
@@ -75,7 +75,7 @@ def prepare_dependency(name):
 def copy_licenses(licenses):
     licenses.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'LICENSE', licenses / 'REminiscence2-GPL.txt')
-    shutil.copy2(ROOT / 'scalers/xbr/NOTICE.txt', licenses / 'xBRZ-NOTICE.txt')
+    shutil.copy2(ROOT / 'src/video/scalers/xbr/NOTICE.txt', licenses / 'xBRZ-NOTICE.txt')
     for source in (ROOT / 'third_party').glob('**/*'):
         if source.is_file() and ('license' in source.name.lower() or 'copying' in source.name.lower()):
             relative = source.relative_to(ROOT / 'third_party')
@@ -89,8 +89,11 @@ def copy_licenses(licenses):
 def common_files(package, build):
     (package / 'assets').mkdir()
     shutil.copy2(ROOT / 'packaging/desktop/ASSETS.txt', package / 'assets/README.txt')
-    for name in ('README.md', 'manual.md', 'LICENSE', 'CREDITS.md', 'CHANGELOG.md', 'version.h', 'fb.cfg'):
+    for name in ('README.md', 'manual.md', 'LICENSE', 'CREDITS.md', 'CHANGELOG.md', 'fb.cfg'):
         if (ROOT / name).exists(): shutil.copy2(ROOT / name, package / name)
+    # Keep the canonical version path available to the bundled Python tools.
+    (package / 'src').mkdir()
+    shutil.copy2(ROOT / 'src/version.h', package / 'src/version.h')
     # Include tracked documentation only; ignored scans/reference art stay private.
     for manifest, roots in (('public-docs.json', ('docs',)),
                             ('public-editor.json', ('editor', 'examples'))):

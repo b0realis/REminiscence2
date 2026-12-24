@@ -41,7 +41,7 @@ assets/
 IDs depend on folder placement. `sega` is shared by the CD and cartridge adapters;
 use the full ID when both are present. `--music-source=native` removes an override.
 
-[asset_library.cpp](../asset_library.cpp) groups editions; [fs.cpp](../fs.cpp)
+[asset_library.cpp](../src/resources/asset_library.cpp) groups editions; [fs.cpp](../src/io/fs.cpp)
 indexes basenames case-insensitively using ASCII folding. Files in subdirectories
 are visible. Hidden entries and directory symlinks are not traversed; depth is
 limited to 64. Duplicate basenames prefer the shallowest file, then bytewise

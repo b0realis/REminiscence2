@@ -8,7 +8,7 @@ reserved fields; do not assume those fields are safe to repurpose in original da
 
 ## PGE: initial actors
 
-[Resource::decodePGE](../../resource.cpp) reads a two-byte count followed by 32-byte
+[Resource::decodePGE](../../src/resources/resource.cpp) reads a two-byte count followed by 32-byte
 records. Count is at most 256. Multi-byte fields follow gameplay edition byte
 order (DOS/PC-98 LE; Amiga/Sega/Mac BE).
 
@@ -38,7 +38,7 @@ on-disk record and must not be loaded by `memcpy` from PGE files.
 
 ## OBJ / OBC: behavior nodes
 
-[object_data.cpp](../../object_data.cpp) validates a u32 offset table followed by
+[object_data.cpp](../../src/resources/object_data.cpp) validates a u32 offset table followed by
 nodes. Amiga/Sega OBJ have 230 table entries with no count prefix, BE offsets
 relative to file start. DOS/PC-98 OBJ start with a u16le count; the following
 table offsets are relative to the body after that count. Macintosh COND includes
@@ -58,8 +58,8 @@ delimits the last node. The node count cap is 255.
 | 10 | u16 initial object number |
 | 12, 14, 16 | u16 arguments 1, 2, 3 |
 
-Execution semantics are in [piege.cpp](../../piege.cpp), dispatched through
-`Game::_pge_opcodeTable` in [staticres.cpp](../../staticres.cpp). They include
+Execution semantics are in [piege.cpp](../../src/game/piege.cpp), dispatched through
+`Game::_pge_opcodeTable` in [staticres.cpp](../../src/resources/staticres.cpp). They include
 collision queries, inventory, motion and game-event cutscenes; this is not a
 general-purpose VM. OBC wraps an Amiga-style OBJ body as u32be packed length
 followed by a Bytekiller stream; expanded length comes from its trailer.
@@ -134,7 +134,7 @@ Assembly commands contain u16be bank ID (bit 15 marks last command), then u8
 count: `ff` copies a complete bank; otherwise `count+1` following u8 tile IDs
 select tiles from that bank. The temporary bank reserves tile zero and has
 1024 tiles. Tilemaps, when present, have 32×28 u16 entries. Attribute masks and
-plane compositing are in `Video::decodeLevHelper()` in [video.cpp](../../video.cpp).
+plane compositing are in `Video::decodeLevHelper()` in [video.cpp](../../src/video/video.cpp).
 Amiga tile pixels are bitplanes; DOS/Sega use packed nibbles. A shared LEV
 container therefore does not imply identical bank-pixel encoding.
 
@@ -153,7 +153,7 @@ its PAL is 768 RGB bytes. See `DOS_decodeMap()` and `load_MAP_menu()`.
 
 ## SGD: irregular foreground
 
-[decode_sgd.cpp](../../decode_sgd.cpp) renders a command list: u16be count, then
+[decode_sgd.cpp](../../src/resources/decode_sgd.cpp) renders a command list: u16be count, then
 six-byte entries (u16be tile ID, s16be X, s16be Y). `ffff` reuses the previous tile;
 otherwise low 15 bits select a u32be offset in the SGD directory. Negative offsets
 point to raw records with u16be byte length; positive offsets point to the Amiga
@@ -188,7 +188,7 @@ in [SEGA_CD.md](../SEGA_CD.md). Movie tiles are row-major, not sprite tile order
 
 ## Macintosh PPSS images
 
-Decoder: [decode_mac.cpp](../../decode_mac.cpp). Decoded PPSS payload begins with
+Decoder: [decode_mac.cpp](../../src/resources/decode_mac.cpp). Decoded PPSS payload begins with
 u16be signature `c103` or `c211`, u16be frame count, four uninterpreted bytes,
 then u32be absolute frame offsets from byte 8. Nearest greater frame offset or
 buffer end bounds each frame. Header per frame: u16be width and height; C211 adds

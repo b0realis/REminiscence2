@@ -542,14 +542,14 @@ condition for proving that workflow.
 ## Source navigation
 
 - [CMakeLists.txt](../CMakeLists.txt): shared engine and UI libraries.
-- [intern.h](../intern.h): `InitPGE`, `LivePGE`, `Object`, collision structures.
-- [resource.h](../resource.h), [resource.cpp](../resource.cpp),
-  [resource_segacd.cpp](../resource_segacd.cpp): resource ownership and loaders.
-- [object_data.cpp](../object_data.cpp): bounded OBJ/OBC structure decoding.
-- [collision.cpp](../collision.cpp): room-grid and actor collision queries.
-- [piege.cpp](../piege.cpp): behavior, animation motion, links and collision mutation.
-- [staticres.cpp](../staticres.cpp): opcode table and original level definitions.
-- [game.cpp](../game.cpp): level loads, monster banks, room transfers and saves.
-- [video.cpp](../video.cpp), [systemstub_sdl.cpp](../systemstub_sdl.cpp): composition/output.
+- [intern.h](../src/core/intern.h): `InitPGE`, `LivePGE`, `Object`, collision structures.
+- [resource.h](../src/resources/resource.h), [resource.cpp](../src/resources/resource.cpp),
+  [resource_segacd.cpp](../src/resources/resource_segacd.cpp): resource ownership and loaders.
+- [object_data.cpp](../src/resources/object_data.cpp): bounded OBJ/OBC structure decoding.
+- [collision.cpp](../src/game/collision.cpp): room-grid and actor collision queries.
+- [piege.cpp](../src/game/piege.cpp): behavior, animation motion, links and collision mutation.
+- [staticres.cpp](../src/resources/staticres.cpp): opcode table and original level definitions.
+- [game.cpp](../src/game/game.cpp): level loads, monster banks, room transfers and saves.
+- [video.cpp](../src/video/video.cpp), [systemstub_sdl.cpp](../src/platform/systemstub_sdl.cpp): composition/output.
 - [tests/headless_system.h](../tests/headless_system.h): deterministic test platform.
 - [Asset reference](ASSETS.md), [format reference](formats/README.md): edition boundaries.

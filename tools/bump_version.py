@@ -22,11 +22,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="Print the next version without editing files")
     args = parser.parse_args()
-    path = ROOT / "version.h"
+    path = ROOT / "src/version.h"
     source = path.read_text(encoding="utf-8")
     matches = list(VERSION.finditer(source))
     if len(matches) != 1:
-        parser.error("version.h must contain exactly one canonical version definition")
+        parser.error("src/version.h must contain exactly one canonical version definition")
     match = matches[0]
     current = match.group(2)
     following = next_version(current)

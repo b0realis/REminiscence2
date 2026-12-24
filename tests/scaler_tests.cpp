@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scaler.h"
-#include "scalers/xbr/xbrz.h"
+#include "video/scalers/xbr/xbrz.h"
 #include <algorithm>
 #include <iostream>
 #include <vector>

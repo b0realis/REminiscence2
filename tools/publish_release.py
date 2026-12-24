@@ -58,8 +58,9 @@ def verify_files(directory):
             with tarfile.open(path) as archive:
                 names = archive.getnames()
                 if 'source' in path.name:
-                    header = next(n for n in names if n.endswith('/version.h') and '/third_party' not in n)
-                    if f'"{VERSION}"' not in archive.extractfile(header).read().decode(): raise RuntimeError('Source version mismatch')
+                    header = f'REminiscence2-{VERSION}-source/src/version.h'
+                    if header not in names or f'"{VERSION}"' not in archive.extractfile(header).read().decode():
+                        raise RuntimeError('Source version mismatch or missing src/version.h')
                     if not any('/third_party_src/SDL2/' in n for n in names) or not any('/third_party_src/zlib/' in n for n in names): raise RuntimeError('Missing dependency source')
                 elif not any(n.endswith('/assets/README.txt') for n in names): raise RuntimeError('Missing assets folder')
         if path.suffix != '.apk' and 'source' not in path.name:

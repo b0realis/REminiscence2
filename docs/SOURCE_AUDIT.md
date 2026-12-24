@@ -40,6 +40,9 @@ snapshot.
 
 ## Architecture
 
+This audit uses the filenames from the original checkout. The
+[project map](PROJECT_MAP.md) shows where they live today.
+
 | Area | Main source | Responsibilities and implications |
 | --- | --- | --- |
 | Startup | `main.cpp`, new `config.cpp` | Paths, edition and language detection, command line, boolean settings |

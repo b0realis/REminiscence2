@@ -16,11 +16,11 @@ support/warranty passages or other proprietary illustrations.
 
 ## Implementation references
 
-- [main.cpp](../../main.cpp) and [cli_text.cpp](../../cli_text.cpp): command
+- [main.cpp](../../src/app/main.cpp) and [cli_text.cpp](../../src/app/cli_text.cpp): command
   switches, bounds, defaults and built-in help.
-- [systemstub_sdl.cpp](../../systemstub_sdl.cpp), [game.cpp](../../game.cpp) and
-  [piege.cpp](../../piege.cpp): input bindings, save handling and gameplay input.
-- [config.cpp](../../config.cpp) and [fb.cfg](../../fb.cfg): built-in and example
+- [systemstub_sdl.cpp](../../src/platform/systemstub_sdl.cpp), [game.cpp](../../src/game/game.cpp) and
+  [piege.cpp](../../src/game/piege.cpp): input bindings, save handling and gameplay input.
+- [config.cpp](../../src/core/config.cpp) and [fb.cfg](../../fb.cfg): built-in and example
   compatibility choices.
 - [extract_amiga.py](../../tools/extract_amiga.py) and
   [play_cutscenes.py](../../tools/play_cutscenes.py): preparation and playback.

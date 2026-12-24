@@ -5,6 +5,16 @@ Authored story demos mentioned in the local development history below are kept
 private and are not included in this source tree. The editor, engine, training
 fixtures and public regression tests are included.
 
+## 1.82
+
+- Organize the engine under `src/` and add a [project map](docs/PROJECT_MAP.md)
+  with links to the source files and tests for each feature.
+- Share the CMake build between the player, editor and Unix Make shortcuts.
+  Keep the original root launchers, configuration, save formats and game data paths.
+
+See the [1.81](docs/RELEASE_NOTES_1.81.md) and [1.80](docs/RELEASE_NOTES_1.80.md)
+release notes for earlier player and editor changes.
+
 ## 1.51
 
 - Bound hit-response rule scans before reading the next object, including empty

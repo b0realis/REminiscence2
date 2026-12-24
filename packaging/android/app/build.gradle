@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 def repositoryRoot = file('../../..')
-def versionText = new File(repositoryRoot, 'version.h').text.find(/REMINISCENCE2_VERSION "([0-9]+\.[0-9]+)"/)
+def versionText = new File(repositoryRoot, 'src/version.h').text.find(/REMINISCENCE2_VERSION "([0-9]+\.[0-9]+)"/)
 def displayVersion = versionText.split('"')[1]
 def versionParts = displayVersion.tokenize('.')
 android {

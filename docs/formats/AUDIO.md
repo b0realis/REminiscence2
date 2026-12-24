@@ -6,7 +6,7 @@
 The mixer outputs signed 16-bit stereo at the negotiated device rate. Imported
 audio is read-only. Effects, voices, music and movie PCM have different resource
 paths; changing the music source does not substitute dialogue or effects.
-See [mixer.cpp](../../mixer.cpp) for priority, premix ownership and source fallback.
+See [mixer.cpp](../../src/audio/mixer.cpp) for priority, premix ownership and source fallback.
 
 ## DOS FIB and PC-98 SFX.PAQ
 
@@ -24,7 +24,7 @@ event pitch/volume. `SFX.PAQ` stores 12-byte LE offset/packed/expanded records
 with this same effect codec. The implementation expects 66 entries and equal
 stored packed/expanded lengths in that special sound directory.
 Source: `decodeSfxFibonacci()`, `load_FIB()`, `PC98_loadSounds()` in
-[resource.cpp](../../resource.cpp).
+[resource.cpp](../../src/resources/resource.cpp).
 
 ## Amiga and Sega CD SPL
 
@@ -40,7 +40,7 @@ The Amiga path skips slot 64 as in the inherited implementation; CD does not.
 ## VOICE.VCE: dialogue
 
 `Resource::load_VCE(number, segment)` reads segments using the compiled
-`Resource::_voicesOffsetsTable` in [staticres.cpp](../../staticres.cpp).
+`Resource::_voicesOffsetsTable` in [staticres.cpp](../../src/resources/staticres.cpp).
 The first 50 words are byte offsets to entries (`ffff` absent); an entry gives
 start sector, segment count and each segment's sector length. This directory is
 edition-specific metadata, not a self-describing header inside VCE.
@@ -67,7 +67,7 @@ audio source, extracted losslessly to WAV.
 
 ## ProTracker MOD
 
-[mod_player.cpp](../../mod_player.cpp) contains an internal four-channel player;
+[mod_player.cpp](../../src/audio/mod_player.cpp) contains an internal four-channel player;
 some builds select libmodplug instead. Internal parser:
 
 - 20-byte song name; 31 sample headers of 30 bytes each: 22-byte name, u16be
@@ -86,8 +86,8 @@ carries fractional output samples so device rate does not change song tempo.
 
 ## PRF / MIDI / INS (DOS music)
 
-Parsers: [music_midi.cpp](../../music_midi.cpp); scheduling:
-[music_prf.cpp](../../music_prf.cpp). PRF is exactly **753 bytes**:
+Parsers: [music_midi.cpp](../../src/audio/music_midi.cpp); scheduling:
+[music_prf.cpp](../../src/audio/music_prf.cpp). PRF is exactly **753 bytes**:
 
 | Offset | Field |
 | --- | --- |
@@ -131,13 +131,13 @@ not bundled. Available backends are reported by `--version`.
 
 ## Ogg Vorbis and PCM WAV
 
-[ogg_player.cpp](../../ogg_player.cpp) uses the configured Vorbis decoder and a
+[ogg_player.cpp](../../src/audio/ogg_player.cpp) uses the configured Vorbis decoder and a
 streaming resampler. Supported playback is mono/stereo, 8000–192000 Hz, looping
 until its scene or background is stopped. Background naming/mapping is in the
 manual; scene cues currently use `.ogg`. Ogg parsing is delegated to the decoder
 library, not a new container implementation in this engine.
 
-[wav_stream.cpp](../../wav_stream.cpp) accepts LE RIFF `WAVE`, bounded by
+[wav_stream.cpp](../../src/audio/wav_stream.cpp) accepts LE RIFF `WAVE`, bounded by
 `u32le(file+4)+8` (maximum 1 GiB). Chunks contain four-byte tag + u32le payload
 size, padded to even byte boundaries. One `fmt ` and one nonempty `data` required;
 unknown chunks are skipped. `fmt ` must contain at least 16 bytes:
@@ -160,7 +160,7 @@ is required. If matching `.ogg` and `.wav` both exist, Ogg is tried first.
 
 ## CPC / SDX2
 
-[cpc_player.cpp](../../cpc_player.cpp) reads BE chunks: four-byte tag, u32be total
+[cpc_player.cpp](../../src/audio/cpc_player.cpp) reads BE chunks: four-byte tag, u32be total
 chunk length including its8-byte header. For `SNDS`, subtype is at offset 16:
 
 - `SHDR`: minimum 56 bytes; sample rate u32be at 44, channels at 48 (must 2),

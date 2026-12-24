@@ -8,7 +8,7 @@
 #include <tremor/ivorbisfile.h>
 #endif
 #ifdef USE_STB_VORBIS
-#include "stb_vorbis.c"
+#include "third_party/stb_vorbis/stb_vorbis.c"
 #endif
 #include "file.h"
 #include "mixer.h"

@@ -20,7 +20,7 @@ Performance opportunities below have not been benchmarked.
 
 ## Patch numbering
 
-`version.h` is the single version source for the banner, `--version`, overlay
+`src/version.h` is the single version source for the banner, `--version`, overlay
 and CMake metadata. Delivered patches advance **1.01 → 1.02 → 1.03**.
 The counter continues **1.09 → 1.10** and **1.99 → 1.100**; it is not a
 floating-point number. Run:
@@ -48,10 +48,10 @@ screenshots retain the version actually captured.
 | P2 | Controllers are opened only at startup. There are no gameplay handlers for joystick/controller added/removed events, and device selection assumes index zero. | Reopen devices on hotplug, match events to instance IDs, and release held actions on disconnect. | Connect/disconnect/reconnect sequences, then physical Deck and Bluetooth-pad checks. |
 | P2 | POSIX directory traversal follows `stat` into directories without cycle detection; `addPath` grows raw arrays with direct `realloc` assignments. Filename lookup scans the full list each time. | Replace traversal storage with owned containers, a visited-directory policy and a case-normalized index. Define duplicate-basename precedence explicitly. | Symlink loops, deep trees, missing directories, duplicate basenames and stable lookups. This improves startup reliability; speed gains depend on the data set. |
 
-Source references: [filesystem](../fs.cpp), [save writer](../game.cpp#L2030),
-[file backends](../file.cpp), [ABA](../resource_aba.cpp),
-[PAQ](../resource_paq.cpp), [platform](../systemstub_sdl.cpp),
-[footer](../settings_overlay.cpp#L696).
+Source references: [filesystem](../src/io/fs.cpp), [save writer](../src/game/game.cpp#L2299),
+[file backends](../src/io/file.cpp), [ABA](../src/resources/resource_aba.cpp),
+[PAQ](../src/resources/resource_paq.cpp), [platform](../src/platform/systemstub_sdl.cpp),
+[footer](../src/ui/settings_overlay.cpp#L1456).
 
 The Windows handle contract is documented by
 [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-findfirstfilea).
@@ -79,9 +79,9 @@ The Windows handle contract is documented by
    and derive highlights/callouts from current bindings. This is a minor UI
    allocation improvement, not an expected gameplay FPS gain.
 
-Relevant implementation: [SDL rendering](../systemstub_sdl.cpp#L404),
-[Conrad drawing](../game.cpp#L1063), [appearance](../appearance.cpp#L25),
-[keyboard model](../keyboard_diagram.cpp#L75).
+Relevant implementation: [SDL rendering](../src/platform/systemstub_sdl.cpp#L750),
+[Conrad drawing](../src/game/game.cpp#L1485), [appearance](../src/video/appearance.cpp#L25),
+[keyboard model](../src/ui/keyboard_diagram.cpp#L75).
 
 Do not change collision, script execution, animation timing or the nominal
 30 Hz simulation as an incidental optimization. Collect before/after timings

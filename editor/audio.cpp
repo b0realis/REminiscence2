@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <zlib.h>
 #define STB_VORBIS_HEADER_ONLY
-#include "stb_vorbis.c"
+#include "third_party/stb_vorbis/stb_vorbis.c"
 namespace editor {
 namespace {
 constexpr size_t MaxFile = 64 * 1024 * 1024, MaxSamples = 32 * 1024 * 1024;

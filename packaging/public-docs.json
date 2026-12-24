@@ -9,6 +9,7 @@
   "docs/LEVEL_EDITOR_DESIGN.md",
   "docs/LICENSING.md",
   "docs/NATIVE_CAMPAIGN_MODULES.md",
+  "docs/PROJECT_MAP.md",
   "docs/QOL_1.10.md",
   "docs/RELEASES.md",
   "docs/RELEASE_NOTES_1.30.md",
@@ -89,5 +90,6 @@
   "docs/screenshots/qol-save-load.png",
   "docs/screenshots/qol-welcome-1.08.png",
   "docs/screenshots/segacd-gameplay-1.25.png",
+  "docs/upstream/CHANGES.md",
   "docs/upstream/README.md"
 ]

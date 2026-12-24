@@ -99,6 +99,8 @@ class ReleaseTools(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp)/'source'; package = Path(temp)/'package'
             (source/'packaging/desktop').mkdir(parents=True); (source/'docs').mkdir(); (source/'tools').mkdir(); package.mkdir()
+            (source/'src').mkdir()
+            (source/'src/version.h').write_bytes((ROOT/'src/version.h').read_bytes())
             (source/'packaging/desktop/ASSETS.txt').write_text('placeholder')
             (source/'packaging/public-docs.json').write_text(json.dumps(['docs/RELEASES.md']))
             (source/'packaging/public-editor.json').write_text(json.dumps(['editor/README.md']))
@@ -108,6 +110,7 @@ class ReleaseTools(unittest.TestCase):
             (source/'tools/create_alien_starship.py').write_text('private authoring fixture')
             with patch.object(build_release,'ROOT',source), patch.object(build_release,'copy_licenses',side_effect=lambda path:path.mkdir()), patch('subprocess.check_output',side_effect=AssertionError('Git was executed')):
                 build_release.common_files(package,Path(temp))
+            self.assertEqual((package/'src/version.h').read_bytes(), (ROOT/'src/version.h').read_bytes())
             self.assertTrue((package/'docs/RELEASES.md').is_file())
             self.assertFalse((package/'docs/private.pdf').exists())
             self.assertTrue((package/'editor/README.md').is_file())
@@ -187,13 +190,17 @@ class ReleaseTools(unittest.TestCase):
                 write_zip(root / (prefix+'-'+target+'.zip'), target)
             with zipfile.ZipFile(root/(prefix+'-quest-arm64.apk'),'w') as z:
                 z.writestr('lib/arm64-v8a/libmain.so',b'fixture'); z.writestr('lib/arm64-v8a/libSDL2.so',b'fixture')
-            for target in ('linux64','steamdeck','source'):
-                with tarfile.open(root/(prefix+'-'+target+'.tar.gz'),'w:gz') as archive:
-                    data = {'assets/README.txt': b'placeholder'}
-                    if target != 'source': data.update(desktop_files(target))
-                    if target == 'source': data = {'version.h': ('#define REMINISCENCE2_VERSION "'+version+'"').encode(), 'third_party_src/SDL2/file': b'fixture', 'third_party_src/zlib/file': b'fixture'}
-                    for name,content in data.items():
-                        info = tarfile.TarInfo(prefix+'-'+target+'/'+name); info.size = len(content); archive.addfile(info,io.BytesIO(content))
+            def write_tar(target, files):
+                with tarfile.open(root / (prefix + '-' + target + '.tar.gz'), 'w:gz') as archive:
+                    for name, content in files.items():
+                        info = tarfile.TarInfo(prefix + '-' + target + '/' + name)
+                        info.size = len(content)
+                        archive.addfile(info, io.BytesIO(content))
+            for target in ('linux64', 'steamdeck'):
+                write_tar(target, {'assets/README.txt': b'placeholder', **desktop_files(target)})
+            source_files = {'src/version.h': (ROOT / 'src/version.h').read_bytes(),
+                            'third_party_src/SDL2/file': b'fixture', 'third_party_src/zlib/file': b'fixture'}
+            write_tar('source', source_files)
             for target in ('macos-arm64', 'macos-x86_64'):
                 dmg = root / (prefix + '-' + target + '.dmg'); dmg.write_bytes(b'DMG fixture')
                 receipt = {'file': dmg.name, 'sha256': compact_assets.digest(dmg), 'asset_free': True,
@@ -201,6 +208,11 @@ class ReleaseTools(unittest.TestCase):
                 with zipfile.ZipFile(dmg.with_suffix('.zip'), 'a') as z:
                     z.writestr(prefix + '-' + target + '/dmg-verification.json', json.dumps(receipt))
             self.assertEqual(len(publish_release.verify_files(root)),10)
+            # A header at the former root path cannot drive the source build.
+            write_tar('source', {k.removeprefix('src/'): v for k, v in source_files.items()})
+            with self.assertRaisesRegex(RuntimeError, 'missing src/version.h'):
+                publish_release.verify_files(root)
+            write_tar('source', source_files)
             dmg.write_bytes(b'altered DMG')
             with self.assertRaises(RuntimeError): publish_release.verify_files(root)
             dmg.write_bytes(b'DMG fixture')

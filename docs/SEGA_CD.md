@@ -124,7 +124,7 @@ validates the US program data identity.
 
 ## US embedded resources
 
-[resource_segacd.cpp](../resource_segacd.cpp) reads `SUB.BIN` only when length is
+[resource_segacd.cpp](../src/resources/resource_segacd.cpp) reads `SUB.BIN` only when length is
 **96400** and standard zlib CRC32 is **0x80cee8d8**. Offsets below are file offsets,
 not 68000 runtime addresses. No program code is executed or shipped with the engine.
 
@@ -179,7 +179,7 @@ in [AUDIO.md](formats/AUDIO.md#voicevce-dialogue).
 
 ## CD character sprites
 
-Decoder: `decodeSegaCDCharacter()` in [decode_sega.cpp](../decode_sega.cpp).
+Decoder: `decodeSegaCDCharacter()` in [decode_sega.cpp](../src/resources/decode_sega.cpp).
 After the SPR's 12-byte outer header, TAB offsets select each compressed record.
 Bytes 0–1 are placement metadata used by the renderer; bytes 2–3 are not used by
 the new decompressor. u16be at 4 is the split-stream reference offset relative
@@ -198,7 +198,7 @@ but corrupt sprites; select from the verified edition, not a per-record guess.
 
 ## MCD movies
 
-Implementation: [mcd_player.cpp](../mcd_player.cpp). Physical groups are **10240**
+Implementation: [mcd_player.cpp](../src/cinematics/mcd_player.cpp). Physical groups are **10240**
 bytes:8192 video bytes then2048 PCM bytes. File length must be a multiple of 10240,
 nonzero and at most 1 GiB. A logical video byte offset V maps to physical
 `(V/8192)*10240 + (V%8192)`. Reads crossing a group skip the audio sector.

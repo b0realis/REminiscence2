@@ -4,7 +4,7 @@
 
 [Download v1.81](https://github.com/b0realis/REminiscence2/releases/tag/v1.81) ·
 [Player manual](manual.md) · [Editor walkthrough](editor/README.md) ·
-[Build from source](docs/BUILDING.md) · [Gallery](docs/screenshots/README.md)
+[Build from source](docs/BUILDING.md) · [Project map](#project-map) · [Gallery](docs/screenshots/README.md)
 
 ![Conrad draws the optional orange laser pistol, fires across the jungle and holsters it again](docs/screenshots/laser-pistol-1.81.gif)
 
@@ -173,6 +173,46 @@ These earlier Amiga captures are part of the [full gallery](docs/screenshots/REA
 The [image credits](docs/screenshots/README.md#game-screenshot-credits) cover
 the game artwork in all captures.
 
+## Project map
+
+Open the **[full ASCII tree and code guide](docs/PROJECT_MAP.md)** to find a
+particular feature, the tests that cover it and where your local files live.
+
+```text
+REminiscence2/
+|-- play-local.sh             Play the game or Systems Lab
+|-- edit-local.sh             Open the visual editor
+|-- play-movies-local.sh      Browse Sega CD movies
+|-- upscale-movies-local.sh   Restore movies offline
+|-- src/                      Player and game engine
+|   |-- app/                  Command line and startup
+|   |-- game/                 Actors, collision, weapons and journal
+|   |-- resources/            Edition detection and data formats
+|   |-- audio/                Music, speech and sound effects
+|   |-- cinematics/           Polygon scenes, SEQ and Sega CD movies
+|   |-- video/                Sprites, palettes and scaling
+|   |-- ui/                   Menus, key bindings and QoL settings
+|   |-- saves/                Save slots, autosaves and rewind
+|   |-- platform/             SDL, controllers and displays
+|   |-- core/                 Shared types and configuration
+|   `-- io/                   Files and decompression
+|-- editor/                   Visual editor and custom campaign runtime
+|-- examples/editor/          Systems Lab and starter projects
+|-- docs/                     Guides, file formats and screenshots
+|-- tools/                    Extractors, movie tools and packaging scripts
+|-- tests/                    Automated tests and fixtures
+|-- cmake/                    Build helpers and test definitions
+|-- packaging/                Desktop and Quest distribution files
+|-- localization/             Translation sources
+|-- third_party/              Bundled libraries and notices
+`-- .github/workflows/        GitHub builds, tests and releases
+```
+
+[Study a puzzle](editor/README.md#a-first-study-follow-an-original-switch-and-door) ·
+[Explore Systems Lab](examples/editor/systems-lab/README.md) ·
+[Find a format](docs/formats/README.md) ·
+[Browse the source by task](docs/PROJECT_MAP.md#where-to-start-a-change)
+
 ## Build
 
 The [standalone build guide](docs/BUILDING.md) covers Windows, Linux and macOS,
@@ -304,7 +344,7 @@ who documented, ported and maintained Flashback. See the [credits](CREDITS.md).
 REminiscence2 builds on [chermenin/REminiscence](https://github.com/chermenin/REminiscence)
 at `2200e18c6e5eb710b05c5095a751882591c21cf8`.
 The upstream repository retains the earlier history. This tree preserves its
-[README](docs/upstream/README.md), [changelog](CHANGES.md) and source notices.
+[README](docs/upstream/README.md), [changelog](docs/upstream/CHANGES.md) and source notices.
 
 The inherited [GPLv3 license](LICENSE) and third-party notices are preserved.
 New contributions are offered under `GPL-3.0-or-later`. The later-version

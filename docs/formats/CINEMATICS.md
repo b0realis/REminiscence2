@@ -10,7 +10,7 @@ in-game replacement selection.
 
 ## Amiga CMP
 
-[cutscene_assets.cpp](../../cutscene_assets.cpp) reads two consecutive blocks:
+[cutscene_assets.cpp](../../src/cinematics/cutscene_assets.cpp) reads two consecutive blocks:
 polygons first, commands second. Each begins with s32be length. A negative
 length means raw bytes of its absolute length; positive means Bytekiller-packed
 bytes whose expanded size comes from the trailer. Length must be nonzero, even
@@ -32,8 +32,8 @@ rejects offsets before the command body or outside the buffer.
 An instruction byte with bit 7 set terminates. Otherwise `byte >> 2` selects the
 opcode below; the low two bits do not select a different opcode. Variable-length
 instructions must be decoded sequentially, not searched as raw byte signatures.
-Dispatch: `Cutscene::_opcodeTable` in [staticres.cpp](../../staticres.cpp), handlers
-and special-case timing in [cutscene.cpp](../../cutscene.cpp).
+Dispatch: `Cutscene::_opcodeTable` in [staticres.cpp](../../src/resources/staticres.cpp), handlers
+and special-case timing in [cutscene.cpp](../../src/cinematics/cutscene.cpp).
 
 | Opcode | Handler / operands |
 | --- | --- |
@@ -102,7 +102,7 @@ Do not infer 3DO or Sega CD video support from this path.
 ## CRD credits
 
 DOS optionally reads `CREDITS.CRD`, at most 65536 bytes, otherwise using built-in
-credits. [credits.h](../../credits.h) validates the control stream: `ff` ends,
+credits. [credits.h](../../src/core/credits.h) validates the control stream: `ff` ends,
 `00` resets the text segment, `fe` consumes one delay byte, `01` consumes X/Y
 position bytes, other bytes append text (maximum 498 bytes per segment). The
 renderer uses eight-pixel position units and scene-dependent delay handling.
@@ -110,8 +110,8 @@ Mac `Credit strings` has its separate STRS resource path.
 
 ## PC CD SEQ
 
-Demuxer/player: [seq_player.cpp](../../seq_player.cpp); blocks:
-[decode_seq.cpp](../../decode_seq.cpp). File cap 1 GiB. Initial 256 bytes are zero,
+Demuxer/player: [seq_player.cpp](../../src/cinematics/seq_player.cpp); blocks:
+[decode_seq.cpp](../../src/cinematics/decode_seq.cpp). File cap 1 GiB. Initial 256 bytes are zero,
 followed by 30 u16le staging-buffer capacities. Physical frame/chunk stride 6144.
 The current demuxer preloads 100 chunks before playback. At each chunk start:
 

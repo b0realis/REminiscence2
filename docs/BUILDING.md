@@ -79,6 +79,11 @@ do not include those additional dependency sources.
 All following paths are relative to the source root. Use a separate build
 folder for each compiler, architecture or sanitizer configuration.
 
+The [project map](PROJECT_MAP.md) lists the source directories, build targets
+and four local launchers. If you have an older checkout, reconfigure your
+existing build directory after updating, for example with `cmake -S . -B build/dev`.
+The engine files moved into `src/` in 1.82. The output paths are unchanged.
+
 ## 3. Choose what to build
 
 ### Complete development build: player, editor and tests
@@ -151,6 +156,23 @@ cmake --build build/editor --target reminiscence2 --parallel 3
 Keep `reminiscence2` beside `reminiscence2-editor` (both `.exe` on Windows).
 The editor locates it relative to its own executable. See the
 [editor guide](../editor/README.md) for the four workspaces and live-edit limits.
+
+### Unix Make shortcuts
+
+The optional root Makefile delegates to CMake. It uses `build/make/` and
+the default libmodplug backend. With the dependencies above, you can select
+the internal MOD player for both applications in one command.
+
+```sh
+make fb editor CMAKE_ARGS="-DCMAKE_BUILD_TYPE=Release -DREMINISCENCE2_USE_MODPLUG=OFF"
+./fb --version
+./build/make/reminiscence2-editor --help
+```
+
+Running `make` on its own builds the player and copies it to `./fb`.
+The original executable stays beside the editor for external playtests.
+Use `make clean` to remove those outputs. For the test suite, use the
+complete development build above.
 
 ## 4. Dependency and build choices
 

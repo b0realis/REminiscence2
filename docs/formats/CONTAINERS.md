@@ -5,7 +5,7 @@
 
 ## Loose files and preparation
 
-The runtime opens logical basenames through [fs.cpp](../../fs.cpp). Case-insensitive
+The runtime opens logical basenames through [fs.cpp](../../src/io/fs.cpp). Case-insensitive
 basename lookup is independent of archive lookup and is not an archive extractor.
 Paths and edition isolation are specified in [ASSETS.md](../ASSETS.md).
 
@@ -37,7 +37,7 @@ CUE/BIN and ISO9660 preparation are specified separately in [SEGA_CD.md](../SEGA
 
 ## ABA
 
-Parser: [resource_aba.cpp](../../resource_aba.cpp).
+Parser: [resource_aba.cpp](../../src/resources/resource_aba.cpp).
 Header: u16be entry count, u16be record size (must be 30).
 Each 30-byte directory entry:
 
@@ -57,8 +57,8 @@ indexes names case-insensitively. Game demo/full-release selection happens in
 
 ## PC-98 PAQ
 
-Parser: [resource_paq.cpp](../../resource_paq.cpp); filename directory:
-`ResourcePaq::_entries` and `_names` in [staticres.cpp](../../staticres.cpp).
+Parser: [resource_paq.cpp](../../src/resources/resource_paq.cpp); filename directory:
+`ResourcePaq::_entries` and `_names` in [staticres.cpp](../../src/resources/staticres.cpp).
 Each record is 12 bytes: u32le file offset, u32le packed length, u32le expanded
 length. There is no runtime-discovered filename table: the compiled mapping gives
 the PAQ number and record number for a logical filename. Lookup hash begins at
@@ -80,7 +80,7 @@ general PAQ interchange standard.
 
 ## Macintosh wrappers and resource fork
 
-Parser: [resource_mac.cpp](../../resource_mac.cpp). All fields here are big-endian.
+Parser: [resource_mac.cpp](../../src/resources/resource_mac.cpp). All fields here are big-endian.
 The accepted outer files are `Flashback.bin` and `Flashback.rsrc`.
 
 - Raw fork: the file begins with the resource-fork header below.
@@ -109,7 +109,7 @@ image payload's own `C103`/`C211` signature.
 
 ## Bytekiller
 
-Decoder: [unpack.cpp](../../unpack.cpp), `bytekiller_unpack()`.
+Decoder: [unpack.cpp](../../src/io/unpack.cpp), `bytekiller_unpack()`.
 The last 12 bytes are u32be initial bit reservoir, u32be XOR checksum, u32be
 expanded length. Output is constructed backwards. Bit words are consumed
 backwards through the input; bits leave the reservoir least-significant first.
@@ -135,7 +135,7 @@ an unbounded start pointer is incorrect.
 
 ## PC-98 compressed stream
 
-Decoder: `pc98_unpack()` in [unpack.cpp](../../unpack.cpp).
+Decoder: `pc98_unpack()` in [unpack.cpp](../../src/io/unpack.cpp).
 First byte is a rolling key; remaining bits are MSB-first. A zero flag is followed
 by an eight-bit encoded literal: output `literal XOR key`, then replace key with
 the encoded literal rotated left one bit. A one flag introduces a reference:
