@@ -340,12 +340,12 @@ For an optional cosmetic experiment, choose **Enhancements → Pistol style**:
 - **Original** keeps the original firing artwork and sound (the default).
 - **Heavy / red** adds a larger red muzzle flame, larger red ejected casings,
   extra visual recoil and a bassier version of the original shot sample.
-- **Laser** adds a coloured muzzle flash, a glowing segment that travels
-  along the firing line, a matching pistol-side light and a deep, bass-heavy laser
-  sound. It has no ejected casings.
+- **Laser** lights the whole path from the muzzle to the hit point in one
+  frame. The beam fades in place as the target recoils. A matching flash and
+  pistol light accompany a bass-heavy laser sound. No casings are ejected.
 
 With Laser selected, choose **Laser colour**: **Orange (default), Red, Green,
-Blue or Purple**. The flash, travelling beam and pistol light match. Use
+Blue or Purple**. The flash, beam and pistol light match. Use
 **Save settings** to keep your selection.
 
 These styles apply to Conrad's gameplay pistol. Damage, firing speed, collision,
@@ -356,7 +356,7 @@ not a new projectile or a change to the original hit calculation.
 
 Heavy and Laser work with **Amiga, GOG/DOS, Macintosh and Sega CD assets**. Their position
 and starting frame follow that edition's original shot flash. The laser stays at
-its launch height as it travels, including Macintosh's native pixel resolution.
+its launch height as it fades, including Macintosh's native pixel resolution.
 PC-98 and experimental Sega cartridge assets retain their original pistol presentation. All imported
 game files stay untouched; effects are generated in memory while playing.
 

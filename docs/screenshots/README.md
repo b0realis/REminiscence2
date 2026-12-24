@@ -5,22 +5,23 @@
 Select a capture to see it at full size. The version in each heading identifies
 the build used for that section.
 
-## Conrad in motion (1.81)
+## Conrad in motion (1.83)
 
-![Walking, running, jumping, rolling, hanging, climbing, aiming, standing fire and crouched fire](conrad-in-motion-1.81.png)
+![Twelve jungle frames including a standing jump, running jump, ledge grab, dive roll and crouched shot](conrad-in-motion-1.83.png)
 
-A sheet of nine gameplay frames, cropped and enlarged 4× with nearest-neighbour
-sampling. The first and last rows use the jungle and alien world from the
-Amiga campaign. The middle row shows the same movement in the editable
-[Systems Lab](../../examples/editor/systems-lab/README.md). The action labels
-were added for this guide. See [movement practice](../../manual.md#movement-practice).
+All twelve frames come from the Amiga jungle. Follow the top row from a
+walk to a running jump, the middle row through a ledge grab and two phases
+of a roll, and the bottom row from drawing the pistol to a crouched shot.
+Each capture is cropped and enlarged 4× with nearest-neighbour sampling.
+The captions were added for this guide. See [movement practice](../../manual.md#movement-practice).
 
-![Conrad draws, fires an orange laser at a mutant and holsters his pistol](laser-pistol-1.81.gif)
+![Conrad draws, fires an orange laser at a mutant and holsters his pistol](laser-pistol-1.83.gif)
 
 This silent loop uses 77 consecutive gameplay frames from a staged Amiga combat
 test. The player and enemy were positioned in a jungle room for the capture.
 The engine handled the shot and enemy response. The view is cropped around
-the action and slowed down, especially while the beam travels.
+the action and slowed down, especially around impact. The beam reaches the
+target one frame before the mutant recoils.
 
 ## In-game settings (1.81)
 

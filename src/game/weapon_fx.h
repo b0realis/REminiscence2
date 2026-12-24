@@ -19,6 +19,7 @@ struct Shot {
 	Style style = Style::Original;
 	int rayLength = -1; // Native render pixels; -1 until the original gun query runs.
 	bool impact = false;
+	int traceAge = -1; // Age when the native gun query first resolved this shot.
 };
 struct State {
 	std::array<Shot, 4> shots{};

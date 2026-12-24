@@ -5,6 +5,14 @@ Authored story demos mentioned in the local development history below are kept
 private and are not included in this source tree. The editor, engine, training
 fixtures and public regression tests are included.
 
+## 1.83
+
+- Show the full laser beam on the original pistol hit frame and fade it at
+  the impact point. Keep damage and knockback timing intact.
+- Check impact timing across all five colours and both directions, including
+  real Amiga, DOS and Sega CD combat. Test high-resolution geometry separately.
+- Replace the slow-motion clip and show twelve movement poses in the Amiga jungle.
+
 ## 1.82
 
 - Organize the engine under `src/` and add a [project map](docs/PROJECT_MAP.md)

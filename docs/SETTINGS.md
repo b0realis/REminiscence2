@@ -196,7 +196,7 @@ Conrad's original pistol sample bassier without lowering its pitch or changing
 its duration, with soft peak limiting for loud source samples. Laser uses the
 loaded edition's original laser sound (`laser205.spl` on Amiga) with a dedicated
 deep-bass shelf and soft peak limiting, a coloured muzzle
-flash, a moving glowing segment and a small pistol-side light, with no casings.
+flash, an instant beam and a small pistol-side light, with no casings.
 A short synthesized electrical pulse with the same bass processing covers asset
 sets missing the laser sample. Both styles preserve sound pitch and duration.
 Enemy firing, hits, damage and player movement use the original logic.
@@ -204,7 +204,9 @@ Enemy firing, hits, damage and player movement use the original logic.
 `game_weapon.cpp` follows Conrad → pistol → shot-effect script links. It starts
 replacement effects on the native flash frame and reads the native sprite's rear
 edge and centerline for their position. The second flash frame follows its native
-position too; the laser travels horizontally at the initial origin's height.
+position too. On the first native gun query the beam lights the full path at
+the original muzzle height. It fades over the following two ticks at the same
+endpoint, even as the enemy moves. Repeated queries do not restart the fade.
 Native render-pixel coordinates preserve odd Macintosh rows at 512×448; they
 are never rounded down to the 256×224 playfield. Conrad keeps his original
 animation. Heavy adds a drawing-only recoil offset without shifting the shot origin.

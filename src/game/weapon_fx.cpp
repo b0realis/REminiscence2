@@ -92,6 +92,8 @@ void State::trace(int endX, bool impact) {
 	if (shot.style != Style::Laser)
 		return;
 	const int length = std::max(0, (endX - shot.x) * shot.direction);
+	if (shot.rayLength < 0)
+		shot.traceAge = shot.age;
 	if (shot.rayLength < 0 || length < shot.rayLength) {
 		shot.rayLength = length;
 		shot.impact = impact;
@@ -108,16 +110,21 @@ int State::recoil(int type) const {
 void State::draw(uint8_t *pixels, int width, int height, int scale, int room) const {
 	if (!pixels || scale < 1 || scale > 2 || width <= 0 || height <= 0)
 		return;
-	auto dot = [&](int x, int y, int color) {
-		for (int dy = 0; dy < scale; ++dy)
-			for (int dx = 0; dx < scale; ++dx) {
-				const int xx = x + dx, yy = y + dy;
-				if (xx >= 0 && xx < width && yy >= 0 && yy < height) {
-					auto &p = pixels[yy * width + xx];
-					if (!(p & 0x80))
-						p = uint8_t(PaletteBase + color);
-				}
+	auto column = [&](int x, int y, int color) {
+		if (x < 0 || x >= width)
+			return;
+		for (int dy = 0; dy < scale; ++dy) {
+			const int yy = y + dy;
+			if (yy >= 0 && yy < height) {
+				auto &p = pixels[yy * width + x];
+				if (!(p & 0x80))
+					p = uint8_t(PaletteBase + color);
 			}
+		}
+	};
+	auto dot = [&](int x, int y, int color) {
+		for (int dx = 0; dx < scale; ++dx)
+			column(x + dx, y, color);
 	};
 	for (const auto &s : shots) {
 		if (s.age >= 12 || s.room != room)
@@ -135,18 +142,25 @@ void State::draw(uint8_t *pixels, int width, int height, int scale, int room) co
 			}
 		}
 		if (laser) {
-			// The original script resolves damage immediately after the flash.
-			// Wait for that ray, then animate only as far as its actual endpoint.
-			const int head = std::max(0, s.age - 2) * 24;
-			for (int x = 0; x < 15 && (head + x) * scale <= s.rayLength; ++x) {
-				dot(s.x + s.direction * (head + x) * scale, s.y - scale, 3);
-				dot(s.x + s.direction * (head + x) * scale, s.y + scale, 3);
-				dot(s.x + s.direction * (head + x) * scale, s.y, x > 10 ? 5 : 4);
-			}
-			if (s.impact && (head + 15) * scale >= s.rayLength && head * scale <= s.rayLength + 24 * scale) {
+			// The pistol is hitscan. Light the entire resolved path on the hit
+			// tick, then fade in place while the target recoils. Use native
+			// columns so even an odd Macintosh endpoint is exact.
+			const int fade = s.age - s.traceAge;
+			if (s.traceAge >= 0 && fade < 3) {
 				const int end = s.x + s.direction * s.rayLength;
-				for (int y = -2; y <= 2; ++y)
-					dot(end, s.y + y * scale, y == 0 ? 5 : 4);
+				const int left = std::max(0, std::min(s.x, end));
+				const int right = std::min(width - 1, std::max(s.x, end));
+				for (int x = left; x <= right; ++x) {
+					column(x, s.y, 5 - fade);
+					if (fade < 2) {
+						column(x, s.y - scale, 4 - fade);
+						column(x, s.y + scale, 4 - fade);
+					}
+				}
+				if (s.impact && fade < 2) {
+					column(end, s.y - 2 * scale, 4 - fade);
+					column(end, s.y + 2 * scale, 4 - fade);
+				}
 			}
 			if (s.age < 3)
 				dot(s.x - s.direction * 5 * scale, s.y + scale, 4);

@@ -1,14 +1,19 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# REminiscence2 1.82 — a guide to the engine and editor
+# REminiscence2 1.83 — instant laser hits and a guide to the code
 
 Want to see how a shot hits its target, how a room transition works or how a
 switch opens a door? The [project map](PROJECT_MAP.md) takes you from each of
 those questions to the relevant source files and tests.
 
-![Conrad walks, runs, jumps, rolls, hangs, climbs, aims and fires](screenshots/conrad-in-motion-1.81.png)
+![Conrad walks, runs, jumps, rolls, hangs, climbs, aims and fires](screenshots/conrad-in-motion-1.83.png)
 
 ## What changed since 1.81
 
+- The laser now reaches the target on the same frame the pistol registers a
+  hit. It fades at the impact point as the enemy recoils. All five colours
+  keep the original damage, aim and firing rate.
+- The [movement gallery](screenshots/README.md) shows twelve poses in the
+  Amiga jungle, including both long jumps and two stages of a roll.
 - The engine now lives in eleven directories under `src/`. The root keeps
   the launchers, manual, build entry points and project information.
 - The [ASCII tree](PROJECT_MAP.md#repository-tree) shows where the player,
@@ -22,9 +27,9 @@ those questions to the relevant source files and tests.
 ## Try it in the player
 
 Open **F10 → Enhancements → Pistol style → Laser** for the optional beam.
-The effect follows the original shot and keeps its damage and timing.
+Watch the hit in slow motion. The beam reaches the mutant before it moves.
 
-![Orange laser shot in a staged Amiga encounter, shown in slow motion](screenshots/laser-pistol-1.81.gif)
+![Orange laser shot in a staged Amiga encounter, shown in slow motion](screenshots/laser-pistol-1.83.gif)
 
 **Ctrl+S** and **Ctrl+L** save and load during play. Use **Esc**, **F10** or
 controller **Start** to browse slots, adjust presentation and controls or
@@ -41,7 +46,7 @@ module, then play the room and fire at the plate.
 | :---: | :---: |
 | ![Shooting gallery and hit indicator](screenshots/lab-gallery-1.81.png) | ![Target, carriage and hit lamp nodes](screenshots/editor-moving-target-1.81.png) |
 
-The screenshots and clip were captured with 1.81. See the
+The jungle captures are from 1.83 and the editor examples are from 1.81. See the
 [save and rewind notes](RELEASE_NOTES_1.81.md) and
 [editor and campaign overview](RELEASE_NOTES_1.80.md) for earlier features.
 
@@ -65,7 +70,7 @@ signed and lack Apple notarization. Physical Steam Deck and Quest playtests
 and original Macintosh game data remain unverified.
 
 Use `SHA256SUMS` to check the ten downloads. The
-[GitHub release](https://github.com/b0realis/REminiscence2/releases/tag/v1.82)
+[GitHub release](https://github.com/b0realis/REminiscence2/releases/tag/v1.83)
 records the build and verification details.
 
 [Player manual](../manual.md) · [Editor guide](../editor/README.md) · [Gallery](screenshots/README.md)

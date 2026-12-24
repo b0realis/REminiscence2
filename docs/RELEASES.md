@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Release packages and reproducible recipes
 
-See the [1.82 preview notes](RELEASE_NOTES_1.82.md) for the new source layout
+See the [1.83 preview notes](RELEASE_NOTES_1.83.md) for the new source layout
 and download guide. The [1.81 notes](RELEASE_NOTES_1.81.md) cover saving and
 rewind. The [1.80 overview](RELEASE_NOTES_1.80.md) introduces the visual
 editor and Systems Lab.

@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
 				auto &enemy = game->_pgeLive[target];
 				auto &player = game->_pgeLive[0];
 				const int startingHealth = enemy.life;
-				bool damaged = false, traced = false, impactPixels = false;
+				bool damaged = false, traced = false;
 				for (int tick = 0; tick < 90; ++tick) {
 					if (tick == 50) {
 						const int oldRoom = enemy.room_location;
@@ -105,16 +105,24 @@ int main(int argc, char **argv) {
 						      "In-flight rewind failed");
 						game->refreshRestoredFrame();
 					}
+					bool firstImpact = false;
 					damaged |= enemy.life < startingHealth;
 					if (variant >= 2 && game->_weaponFx.next) {
 						const auto &shot = game->_weaponFx.shots[0];
 						if (shot.impact && shot.age < 12) {
+							firstImpact = !traced;
 							traced = true;
 							check(shot.rayLength > 0 && shot.rayLength < 192,
 							      "Beam missed native enemy endpoint");
 							const int end = shot.x + shot.direction * shot.rayLength;
 							const auto *row = game->_vid._frontLayer + shot.y * game->_vid._w;
-							impactPixels |= row[end] == weapon::PaletteBase + 5;
+							if (firstImpact) {
+								// The mutant is composited over the last two columns in
+								// the right-facing encounter. Probe the exposed beam.
+								const int near = end - shot.direction * std::min(2, shot.rayLength);
+								check(row[near] == weapon::PaletteBase + 5,
+								      "Laser failed to reach the enemy on the native hit tick");
+							}
 							for (int x = end + shot.direction; x >= 0 && x < game->_vid._w;
 							     x += shot.direction)
 								check(row[x] < weapon::PaletteBase + 3 ||
@@ -122,6 +130,7 @@ int main(int argc, char **argv) {
 								      "Laser pixels passed through the enemy collision");
 						}
 					}
+					check(variant < 2 || !damaged || traced, "Damage preceded the laser");
 					File state;
 					state.openMemoryBuffer(32768);
 					game->saveState(&state);
@@ -133,7 +142,7 @@ int main(int argc, char **argv) {
 					else
 						check(bytes == baseline[tick],
 						      "Weapon style changed combat simulation or damage timing");
-					if (tick == 63) {
+					if (variant >= 2 ? firstImpact : tick == 63) {
 						uint8_t palette[768];
 						platform.getPalette(palette, 256);
 						check(saveBMP((std::filesystem::path(argv[2]) /
@@ -146,7 +155,7 @@ int main(int argc, char **argv) {
 					}
 				}
 				check(damaged, "Real pistol shot did not damage the enemy");
-				check(variant < 2 || (traced && impactPixels),
+				check(variant < 2 || traced,
 				      "Laser did not visibly terminate on its native hit");
 				game->_mix.free();
 			}

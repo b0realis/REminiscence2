@@ -165,12 +165,13 @@ static bool nativePositions(ResourceType edition) {
 						}
 						std::fill_n(game->_vid._frontLayer, game->_vid._layerSize, 7);
 						game->drawWeaponFx();
-						const int x = shot.x + shot.direction * (std::max(0, age - 2) * 24 + 12) * scale;
+						const int x = shot.x + shot.direction * 42 * scale;
 						if (style == weapon::Style::Laser && x >= 0 && x < game->_vid._w) {
 							for (int y = 0; y < game->_vid._h; ++y) {
 								const auto pixel = game->_vid._frontLayer[y * game->_vid._w + x];
-								if ((pixel == weapon::PaletteBase + 5) !=
-								    (y >= referenceY && y < referenceY + scale))
+								const bool core = y >= referenceY && y < referenceY + scale;
+								if (age < 3 ? (pixel == weapon::PaletteBase + 5 - age) != core
+								            : pixel != 7)
 									return false;
 							}
 							const auto expected = weapon::palette(weapon::LaserColor(color))[5];
@@ -341,16 +342,30 @@ int main() {
 	// not erase an already observed nearer hit from the same native shot.
 	for (int scale : {1, 2}) for (int direction : {-1, 1}) {
 		fx.clear();
-		fx.fire(weapon::Style::Laser, 100 * scale, 70 * scale, direction, 0, 58);
-		fx.trace((100 + direction * 40) * scale, true);
-		fx.trace((100 + direction * 150) * scale, false);
-		for (int age = 0; age < 12; ++age) {
-			std::vector<uint8_t> frame(256 * 224 * scale * scale, 7);
-			fx.draw(frame.data(), 256 * scale, 224 * scale, scale, 0);
-			for (int x = 0; x < 256 * scale; ++x)
-				if ((x - 100 * scale) * direction > 40 * scale + scale - 1 &&
-				    frame[70 * scale * 256 * scale + x] != 7)
+		const int origin = 100 * scale + 1, distance = 80 * scale + 1;
+		const int end = origin + direction * distance;
+		const int width = 256 * scale, y = 70 * scale;
+		fx.fire(weapon::Style::Laser, origin, y, direction, 0, 58);
+		for (int age = 0; age < 10; ++age) {
+			std::vector<uint8_t> frame(width * 224 * scale, 7);
+			uint8_t *row = frame.data() + y * width;
+			row[origin + direction * 30] = 0x87;
+			if (age == 3)
+				fx.trace(end, true);
+			if (age >= 3)
+				fx.trace(origin + direction * 150 * scale, false);
+			fx.draw(frame.data(), width, 224 * scale, scale, 0);
+			if (row[origin + direction * 30] != 0x87 || row[end + direction] != 7)
+				return 17;
+			if (age < 3) {
+				if (row[end] != 7)
 					return 17;
+			} else {
+				const int expected = age < 6 ? weapon::PaletteBase + 5 - (age - 3) : 7;
+				for (int d = 0; d <= distance; ++d)
+					if (d != 30 && row[origin + direction * d] != expected)
+						return 17;
+			}
 			fx.tick();
 		}
 	}

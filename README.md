@@ -2,22 +2,22 @@
 
 **Play Flashback on a modern machine. Open its levels in a visual editor and see how they work.**
 
-[Download v1.82](https://github.com/b0realis/REminiscence2/releases/tag/v1.82) ·
+[Download v1.83](https://github.com/b0realis/REminiscence2/releases/tag/v1.83) ·
 [Player manual](manual.md) · [Editor walkthrough](editor/README.md) ·
 [Build from source](docs/BUILDING.md) · [Project map](#project-map) · [Gallery](docs/screenshots/README.md)
 
-![Conrad draws the optional orange laser pistol, fires across the jungle and holsters it again](docs/screenshots/laser-pistol-1.81.gif)
+![Conrad draws the optional orange laser pistol, fires across the jungle and holsters it again](docs/screenshots/laser-pistol-1.83.gif)
 
 *A staged combat test with Amiga data, shown in slow motion. Try **F10 → Enhancements → Pistol style → Laser**.
-The beam stops where the original shot hits. Damage and firing speed stay the same.*
+The beam reaches the target on the original hit frame, before knockback. Damage and firing speed stay the same.*
 
 REminiscence2 is a community tribute to Delphine Software's 1992 *Flashback*
 and to everyone who kept it playable. The player runs your original game data.
 The separate desktop editor lets you trace a switch to its door, change the
 puzzle and play it from the room you're working on.
 
-**[What changed in 1.82](docs/RELEASE_NOTES_1.82.md)** — The new
-[project map](docs/PROJECT_MAP.md) takes you from a feature to its source
+**[What changed in 1.83](docs/RELEASE_NOTES_1.83.md)** — Laser hits now line up with
+enemy reactions. The new [project map](docs/PROJECT_MAP.md) takes you from a feature to its source
 and tests. The engine is organized under `src/`. Existing launchers,
 game data and 1.81 saves work as before.
 
@@ -33,7 +33,7 @@ game data and 1.81 saves work as before.
 | Meta Quest arm64 | — | [APK][apk] · [Linux ADB bundle][quest] |
 
 [Source with pinned SDL2 and zlib][source] · [SHA-256 checksums][hashes] ·
-[Release notes and build details](https://github.com/b0realis/REminiscence2/releases/tag/v1.82)
+[Release notes and build details](https://github.com/b0realis/REminiscence2/releases/tag/v1.83)
 
 Mac apps are ad-hoc signed and lack Apple notarization.
 Quest runs as a flat Android panel. Physical Quest and Steam Deck playtests
@@ -67,10 +67,10 @@ for Macintosh, PC-98 and experimental Mega Drive support.
 
 ## Conrad in motion
 
-![Nine gameplay frames show Conrad walking, running, jumping, rolling, hanging, climbing, aiming, firing and firing from a crouch](docs/screenshots/conrad-in-motion-1.81.png)
+![Twelve jungle frames show Conrad walking, sprinting, jumping, climbing, rolling and firing his pistol](docs/screenshots/conrad-in-motion-1.83.png)
 
-*The jungle, Conrad Systems Lab and the alien world. These nine frames show
-the original Amiga movement and pistol animations. [Practice the moves](manual.md#movement-practice).*
+*Twelve poses from the Amiga jungle. Compare the standing and running jumps,
+then follow the roll from hands down to knees tucked. [Practice the moves](manual.md#movement-practice).*
 
 | Action | Default keyboard controls |
 | --- | --- |
@@ -118,7 +118,7 @@ progress. Temporary visual effects and audio can restart or disappear.
 | Rewind | Enable **Session → Rewind history**. Press **Ctrl+R** or pick a moment on the timeline. Up to ten minutes stay in memory until you change levels or exit. |
 | Resume | Use `--continue` for the latest compatible autosave. For automatic resume across save types, enable **Session → Quicksave skips title sequence** and save settings. |
 
-> **Before switching versions** — 1.82 reads native save formats 2–5 and writes
+> **Before switching versions** — 1.83 reads native save formats 2–5 and writes
 > format 5. Builds before 1.81 cannot read format 5. Back up your save folder
 > or use a separate `--savepath` for each build.
 
@@ -350,14 +350,14 @@ permission for the entire inherited tree still needs verification. See
 [licensing and provenance](docs/LICENSING.md). The original game artwork in
 the screenshots and clip belongs to its respective rights holders.
 
-[linux]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-linux64.tar.gz
-[armdmg]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-macos-arm64.dmg
-[armzip]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-macos-arm64.zip
-[inteldmg]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-macos-x86_64.dmg
-[intelzip]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-macos-x86_64.zip
-[quest]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-quest-arm64-bundle.zip
-[apk]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-quest-arm64.apk
-[source]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-source.tar.gz
-[deck]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-steamdeck.tar.gz
-[win]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/REminiscence2-1.82-win64.zip
-[hashes]: https://github.com/b0realis/REminiscence2/releases/download/v1.82/SHA256SUMS
+[linux]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-linux64.tar.gz
+[armdmg]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-macos-arm64.dmg
+[armzip]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-macos-arm64.zip
+[inteldmg]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-macos-x86_64.dmg
+[intelzip]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-macos-x86_64.zip
+[quest]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-quest-arm64-bundle.zip
+[apk]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-quest-arm64.apk
+[source]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-source.tar.gz
+[deck]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-steamdeck.tar.gz
+[win]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/REminiscence2-1.83-win64.zip
+[hashes]: https://github.com/b0realis/REminiscence2/releases/download/v1.83/SHA256SUMS
