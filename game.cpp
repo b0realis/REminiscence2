@@ -26,6 +26,7 @@ Game::Game(SystemStub *stub, FileSystem *fs, FileSystem *tuneFs, const char *sav
 	: _cut(&_res, stub, &_vid), _menu(&_res, stub, &_vid),
 	_mix(tuneFs, stub), _res(fs, ver, lang), _seq(stub, &_mix), _vid(&_res, stub, widescreenMode),
 	_stub(stub), _fs(fs), _savePath(savePath) {
+	memset(_col_slotByCell, 0xFF, sizeof(_col_slotByCell));
 	_stateSlot = 1;
 	_inp_demPos = 0;
 	_skillLevel = _menu._skill = kSkillNormal;
@@ -420,6 +421,8 @@ void Game::resetGameState() {
 	_cut._deathCutsceneId = 0xFFFF;
 	_deathCutsceneCounter = 0;
 	_saveStateCompleted = false;
+	_checkpointPending = false;
+	_inp_lastKeysHit = _inp_lastKeysHitLeftRight = _pge_inpKeysMask = 0;
 	_loadMap = true;
 	pge_resetMessages();
 	_blinkingConradCounter = 0;
@@ -437,7 +440,10 @@ void Game::mainLoop() {
 	if (_stub->_pi.quit)
 		return;
 	_stub->setGameplayActive(false);
+	const bool hadCutscene = _cut._id != 0xFFFF;
 	playCutscene();
+	if (hadCutscene)
+		_frameTimestamp = _stub->getTimeStamp();
 	if (_cut._id == 0x3D) {
 		if (_authoring && _authoring->levelExit(*this, 7)) {
 			_endLoop = true;
@@ -584,20 +590,29 @@ void Game::simulateActors() {
 }
 
 void Game::updateTiming() {
-	// Carry 1/30-second fractions and scheduler overshoot instead of rounding
-	// every frame to 33 ms. Reset at explicit pause/level boundaries or long stalls.
-	if (_frameTimestamp != _timingExpected)
-		_timingRemainder = 0;
+	// Carry fractional milliseconds and ordinary scheduler jitter. A speed
+	// change starts a new fraction because the denominator has changed.
 	const bool fast = _stub->_pi.dbgMask & PlayerInput::DF_FASTMODE;
-	const unsigned rate = 30 * _preferences.gameSpeed;
+	const unsigned rate = fast ? 5000 : 30 * _preferences.gameSpeed;
+	if (_frameTimestamp != _timingExpected || rate != _timingRate)
+		_timingRemainder = 0;
+	_timingRate = rate;
 	const unsigned numerator = 100000 + _timingRemainder;
-	const unsigned period = fast ? 20 : numerator / rate;
-	if (!fast)
-		_timingRemainder = numerator % rate;
+	const unsigned period = numerator / rate;
+	_timingRemainder = numerator % rate;
 	const uint32_t elapsed = _stub->getTimeStamp() - _frameTimestamp;
 	if (elapsed < period)
 		_stub->sleep(period - elapsed);
-	_frameTimestamp = elapsed > period * 2 ? _stub->getTimeStamp() : _frameTimestamp + period;
+	// Check the actual wake time too. A late render or oversleep must not
+	// consume most of the next movement tick, even across a clock wrap.
+	const uint32_t now = _stub->getTimeStamp();
+	const uint32_t spent = now - _frameTimestamp;
+	if (spent < period || spent > period + period / 2) {
+		_frameTimestamp = now;
+		_timingRemainder = 0;
+	} else {
+		_frameTimestamp += period;
+	}
 	_timingExpected = _frameTimestamp;
 }
 
@@ -725,13 +740,33 @@ bool Game::playCutsceneSeq(const char *name) {
 }
 
 void Game::inp_handleSpecialKeys() {
+	auto &input = _stub->_pi;
+	if (_demoBin != -1) {
+		input.save = input.load = input.rewind = false;
+		input.stateSlot = 0;
+		return;
+	}
 	if (_stub->_pi.dbgMask & PlayerInput::DF_SETLIFE) {
 		_pgeLive[0].life = 0x7FFF;
 	}
+	if (input.stateSlot != 0) {
+		const int slot = _stateSlot + input.stateSlot;
+		if (slot >= 1 && slot <= 99) {
+			_stateSlot = slot;
+			_stub->notify("Quick save slot " + std::to_string(slot) + '.');
+		}
+		input.stateSlot = 0;
+	}
+	// Multiple edges can arrive in one SDL poll. Never overwrite a slot
+	// or jump to another point in history in the same tick as a restore.
 	if (_stub->_pi.load) {
+		input.save = input.rewind = false;
 		loadGameState(_stateSlot);
 		_stub->_pi.load = false;
+		return;
 	}
+	if (input.rewind)
+		input.save = false;
 	if (_stub->_pi.save) {
 		const bool canSave = _pgeLive[0].life > 0 && !_deathCutsceneCounter;
 		// saveGameState reports storage/protection failures with their specific reason.
@@ -742,14 +777,6 @@ void Game::inp_handleSpecialKeys() {
 		if (!canSave)
 			_stub->notify("Save failed: Conrad must be alive.", true);
 		_stub->_pi.save = false;
-	}
-	if (_stub->_pi.stateSlot != 0) {
-		int8_t slot = _stateSlot + _stub->_pi.stateSlot;
-		if (slot >= 1 && slot < 100) {
-			_stateSlot = slot;
-			info("Current game state slot is %d", _stateSlot);
-		}
-		_stub->_pi.stateSlot = 0;
 	}
 	if (_stub->_pi.rewind) {
 		if (_rewindLen != 0) {
@@ -762,7 +789,8 @@ void Game::inp_handleSpecialKeys() {
 			}
 		} else {
 			info("Rewind buffer is empty");
-			_stub->notify("No rewind snapshots yet.", true);
+			_stub->notify(_autoSave ? "No rewind snapshots yet." : "Enable Rewind in the QoL menu.",
+			              true);
 		}
 		_stub->_pi.rewind = false;
 	}
@@ -1748,6 +1776,8 @@ void Game::loadLevelMap() {
 
 void Game::loadLevelData() {
 	_weaponFx.clear();
+	_checkpointPending = _saveStateCompleted = false;
+	_inp_lastKeysHit = _inp_lastKeysHitLeftRight = _pge_inpKeysMask = 0;
 	_lastRewindTick = _playTicks;
 	_persistentDue = true;
 	_activeProgress = false;
@@ -2257,13 +2287,13 @@ void Game::makeGameStateName(uint8_t slot, char *buf, size_t capacity) {
 
 static const uint32_t TAG_FBSV = 0x46425356;
 
-void Game::writeGameState(File &f) {
+bool Game::writeGameState(File &f) {
 	f.writeUint32BE(TAG_FBSV);
 	f.writeUint16BE(kSaveVersion);
 	char header[32] = {};
 	snprintf(header, sizeof(header), "level=%d room=%d", _currentLevel + 1, _currentRoom);
 	f.write(header, sizeof(header));
-	saveState(&f);
+	return saveState(&f);
 }
 
 bool Game::saveGameState(uint8_t slot) {
@@ -2298,7 +2328,7 @@ bool Game::loadGameState(uint8_t slot) {
 	return success;
 }
 
-void Game::saveState(File *f) {
+bool Game::saveState(File *f) {
 	f->writeByte(_skillLevel);
 	f->writeUint32BE(_score);
 	if (_col_slots2Cur == 0) {
@@ -2355,7 +2385,26 @@ void Game::saveState(File *f) {
 		f->write(cs2->data_buf, 0x10);
 	}
 	f->writeUint16BE(_pge_opGunVar);
-	// Version 4 extends the legacy payload. Keep old version 2/3 files readable.
+	// v5 inserts the state carried across ticks before the fixed v4 identity
+	// trailer. Walk each inbox in delivery order, independent of pool addresses.
+	f->writeByte(_blinkingConradCounter);
+	f->writeByte(_pge_processOBJ);
+	f->writeByte(_inp_lastKeysHitLeftRight);
+	std::array<uint8_t, 256 * 4> inbox{};
+	unsigned count = 0;
+	for (unsigned target = 0; target < _res._pgeNum; ++target) {
+		for (auto *m = _pge_messagesTable[target]; m; m = m->next_entry) {
+			if (count == 256 || m->src_pge >= _res._pgeNum)
+				return false;
+			auto *row = inbox.data() + count++ * 4;
+			row[0] = target;
+			row[1] = m->src_pge;
+			row[2] = m->msg_num >> 8;
+			row[3] = m->msg_num & 255;
+		}
+	}
+	f->writeUint16BE(count);
+	f->write(inbox.data(), count * 4);
 	f->writeUint32BE(_randSeed);
 	f->writeByte(_res._type);
 	f->writeByte(_currentLevel);
@@ -2363,6 +2412,7 @@ void Game::saveState(File *f) {
 	f->writeUint32BE(_assetFingerprint);
 	f->writeUint32BE(_journal.unlocked);
 	f->writeUint32BE(_journal.read);
+	return !f->ioErr();
 }
 
 void Game::loadState(File *f, int version) {
@@ -2374,7 +2424,7 @@ void Game::loadState(File *f, int version) {
 	memset(_pge_liveTable1, 0, sizeof(_pge_liveTable1));
 	off = f->readUint32BE();
 	if (off == 0xFFFFFFFF) {
-		_col_slots2Cur = 0;
+		_col_slots2Cur = _col_slots2; // Empty legacy list can grow again.
 	} else {
 		_col_slots2Cur = &_col_slots2[0] + off;
 	}
@@ -2431,22 +2481,32 @@ void Game::loadState(File *f, int version) {
 		cs2->data_size = f->readByte();
 		f->read(cs2->data_buf, 0x10);
 	}
-	for (i = 0; i < _res._pgeNum; ++i) {
-		if (_res._pgeInit[i].skill <= _skillLevel) {
-			LivePGE *pge = &_pgeLive[i];
-			if (pge->flags & 4) {
-				_pge_liveTable2[pge->index] = pge;
-			}
-			// Keep off-screen actors in their 0xFE/0xFF holding lists too.
-			// Spawning moves an actor out of its old list; omitting it here
-			// would prevent shot effects (and inventory objects) entering a room.
-			pge->next_PGE_in_room = _pge_liveTable1[pge->room_location];
-			_pge_liveTable1[pge->room_location] = pge;
-		}
-	}
+	restoreRoomLists();
 	resetGameState();
 	if (version >= 3)
 		_pge_opGunVar = f->readUint16BE();
+	if (version >= 5) {
+		_blinkingConradCounter = f->readByte();
+		_pge_processOBJ = f->readByte() != 0;
+		_inp_lastKeysHitLeftRight = f->readByte();
+		// Preflight bounded the pool and actor indices. Consume the freshly
+		// reset free list without re-triggering hit tests or authoring events.
+		MessagePGE *tails[256] = {};
+		const unsigned count = f->readUint16BE();
+		for (unsigned n = 0; n < count; ++n) {
+			const unsigned target = f->readByte();
+			MessagePGE *m = _pge_nextFreeMessage;
+			_pge_nextFreeMessage = m->next_entry;
+			m->next_entry = nullptr;
+			m->src_pge = f->readByte();
+			m->msg_num = f->readUint16BE();
+			if (tails[target])
+				tails[target]->next_entry = m;
+			else
+				_pge_messagesTable[target] = m;
+			tails[target] = m;
+		}
+	}
 	if (version >= 4) {
 		_randSeed = f->readUint32BE();
 		f->readByte();
@@ -2460,14 +2520,61 @@ void Game::loadState(File *f, int version) {
 	}
 }
 
+void Game::restoreRoomLists() {
+	// Arrival order breaks ties between overlapping actors. The save already
+	// contains next links, so recover heads instead of sorting by actor index.
+	// Some old saves contain stale links. Never follow an unverified chain.
+	bool incoming[256] = {};
+	bool coherent = true;
+	unsigned expected = 0;
+	for (unsigned i = 0; i < _res._pgeNum; ++i) {
+		auto &p = _pgeLive[i];
+		if (p.init_PGE->skill > _skillLevel)
+			continue;
+		++expected;
+		if (p.flags & 4)
+			_pge_liveTable2[i] = &p;
+		if (auto *next = p.next_PGE_in_room) {
+			if (incoming[next->index] || next->room_location != p.room_location ||
+			    next->init_PGE->skill > _skillLevel)
+				coherent = false;
+			incoming[next->index] = true;
+		}
+	}
+	unsigned visited = 0;
+	for (unsigned i = 0; coherent && i < _res._pgeNum; ++i) {
+		auto &p = _pgeLive[i];
+		if (p.init_PGE->skill > _skillLevel || incoming[i])
+			continue;
+		auto &head = _pge_liveTable1[p.room_location];
+		if (head) {
+			coherent = false;
+			break;
+		}
+		head = &p;
+		for (auto *actor = head; actor && visited <= expected; actor = actor->next_PGE_in_room)
+			++visited;
+	}
+	if (coherent && visited == expected)
+		return;
+	// Include the 0xFE/0xFF holding lists used by inventory and shot effects.
+	memset(_pge_liveTable1, 0, sizeof(_pge_liveTable1));
+	for (unsigned i = 0; i < _res._pgeNum; ++i) {
+		auto &p = _pgeLive[i];
+		if (p.init_PGE->skill <= _skillLevel) {
+			p.next_PGE_in_room = _pge_liveTable1[p.room_location];
+			_pge_liveTable1[p.room_location] = &p;
+		}
+	}
+}
+
 void Game::clearStateRewind() {
-	// info("Clear rewind state (count %d)", _rewindLen);
 	for (int i = 0; i < _rewindLen; ++i) {
 		int ptr = _rewindPtr - i;
 		if (ptr < 0) {
 			ptr += kRewindSize;
 		}
-		_rewindBuffer[ptr].close();
+		_rewindBuffer[ptr].reset();
 		_rewindRecords[ptr] = {};
 	}
 	_rewindPtr = -1;
@@ -2476,46 +2583,41 @@ void Game::clearStateRewind() {
 }
 
 bool Game::saveStateRewind() {
-	if (_rewindPtr == kRewindSize - 1) {
-		_rewindPtr = 0;
-	} else {
-		++_rewindPtr;
-	}
-	static const int kGameStateSize = 16384;
-	File &f = _rewindBuffer[_rewindPtr];
-	f.openMemoryBuffer(kGameStateSize);
-	saveState(&f);
-	if (f.ioErr()) {
-		f.close();
-		clearStateRewind();
+	// Prepare the entire entry before evicting any history.
+	auto file = std::make_unique<File>();
+	file->openMemoryBuffer(16384);
+	if (!writeGameState(*file))
 		return false;
-	}
-	_rewindRecords[_rewindPtr] = {capturePreview(), _playTicks, _currentRoom, _pgeLive[0].life};
+	const int ptr = (_rewindPtr + 1) % kRewindSize;
+	_rewindRecords[ptr] = {capturePreview(), _playTicks, _currentRoom, _pgeLive[0].life};
+	_rewindBuffer[ptr] = std::move(file);
+	_rewindPtr = ptr;
 	_lastRewindTick = _playTicks;
 	if (_rewindLen < kRewindSize) {
 		++_rewindLen;
 	}
-	// info("Save state for rewind (index %d, count %d, size %d)", _rewindPtr, _rewindLen,
-	// f.size());
-	return !f.ioErr();
+	return true;
 }
 
 bool Game::loadStateRewind(unsigned age) {
 	if (age >= unsigned(_rewindLen))
 		return false;
 	const int ptr = (_rewindPtr - int(age) + kRewindSize) % kRewindSize;
-	File &f = _rewindBuffer[ptr];
-	f.seek(0);
-	loadState(&f, kSaveVersion);
-	if (f.ioErr())
+	auto &file = _rewindBuffer[ptr];
+	std::string reason;
+	int version;
+	if (!file || !saves::validate(*file, _res._pgeNum, version, reason, _res._type,
+	                              _currentLevel, _assetFingerprint, &_res) ||
+	    version != kSaveVersion)
 		return false;
+	loadState(file.get(), version);
 	_playTicks = _lastRewindTick = _rewindRecords[ptr].tick;
 	_lastPersistentTick = _playTicks;
 	_nextPersistentAttempt = 0;
 	_persistentDue = true;
 	for (unsigned n = 0; n <= age; ++n) {
 		const int discard = (_rewindPtr - int(n) + kRewindSize) % kRewindSize;
-		_rewindBuffer[discard].close();
+		_rewindBuffer[discard].reset();
 		_rewindRecords[discard] = {};
 	}
 	_rewindPtr = (ptr + kRewindSize - 1) % kRewindSize;

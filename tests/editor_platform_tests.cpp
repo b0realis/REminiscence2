@@ -36,9 +36,18 @@ int main(int argc, char **argv) {
 		stub->configurePreferences(prefs);
 		auto scaler = ScalerParameters::defaults();
 		stub->init(g_caption, 256, 224, false, kWidescreenNone, &scaler);
+		struct Cleanup {
+			SystemStub &stub;
+			~Cleanup() { stub.destroy(); }
+		} cleanup{*stub};
 		// This test owns the only SDL window. ImGui rejects events for a missing
-		// window ID, unlike the engine's global F10 shortcut.
-		windowId = SDL_GetWindowID(SDL_GetWindowFromID(1));
+		// window ID. SDL2-compat may allocate other IDs before making a window.
+		for (Uint32 id = 1; id < 4096; ++id) {
+			if (SDL_GetWindowFromID(id)) {
+				windowId = id;
+				break;
+			}
+		}
 		if (!windowId)
 			throw std::runtime_error("Missing test window");
 		{
@@ -71,7 +80,6 @@ int main(int argc, char **argv) {
 				stub->updateScreen(0);
 			}
 		}
-		stub->destroy();
 		std::cout << "SDL Esc and F10 open/resume authored QoL; frozen state and teardown passed\n";
 		return 0;
 	} catch (const std::exception &e) {

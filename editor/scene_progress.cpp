@@ -35,7 +35,7 @@ std::string Scene::saveSession() const {
 	auto &g = *_game;
 	File file;
 	file.openMemoryBuffer(32768);
-	g.writeGameState(file);
+	require(g.writeGameState(file));
 	std::vector<uint8_t> bytes(file.size());
 	file.seek(0);
 	require(file.read(bytes.data(), bytes.size()) == bytes.size());
@@ -44,7 +44,7 @@ std::string Scene::saveSession() const {
 		hex += "0123456789abcdef"[b >> 4];
 		hex += "0123456789abcdef"[b & 15];
 	}
-	json j = {{"schema", 1},
+	json j = {{"schema", 2},
 	          {"project", _project.id},
 	          {"game", hex},
 	          {"tick", _tick},
@@ -54,13 +54,11 @@ std::string Scene::saveSession() const {
 	          {"cutscene", g._cut._id},
 	          {"deathScene", g._cut._deathCutsceneId},
 	          {"text", g._textToDisplay},
-	          {"blinking", g._blinkingConradCounter},
 	          {"playTicks", g._playTicks},
 	          {"icon", g._currentInventoryIconNum},
 	          {"localValues", _localValues},
 	          {"modules", json::array()},
-	          {"requests", json::array()},
-	          {"messages", json::array()}};
+	          {"requests", json::array()}};
 	j["checkpoint"] =
 	    _checkpoint ? json::array({_checkpoint->room, _checkpoint->x, _checkpoint->y}) : json();
 	for (size_t i = 0; i < _states.size(); ++i) {
@@ -103,15 +101,6 @@ std::string Scene::saveSession() const {
 	}
 	for (const auto &r : _dialogues)
 		j["requests"].push_back({r.module, r.node, r.generation, r.text});
-	// Native messages are a queued part of the puzzle, omitted by legacy saves.
-	// Keep queue order; restore directly rather than sending fresh graph signals.
-	for (int target = 0; target < g._res._pgeNum; ++target) {
-		int count = 0;
-		for (auto *m = g._pge_messagesTable[target]; m; m = m->next_entry) {
-			require(++count <= 256 && j["messages"].size() < 256);
-			j["messages"].push_back({target, m->src_pge, m->msg_num});
-		}
-	}
 	return j.dump();
 }
 void Scene::restoreSession(const std::string &text, bool revisit) {
@@ -120,8 +109,8 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 		require(depth <= 16);
 		return true;
 	});
-	require(j.at("schema").is_number_integer() && j.at("schema") == 1 &&
-	        j.at("project") == _project.id);
+	const bool legacy = number(j.at("schema"), 2) == 1;
+	require((legacy || j.at("schema") == 2) && j.at("project") == _project.id);
 	std::map<std::string, bool> localValues;
 	// Optional for older snapshots; campaign-owned values remain in the outer
 	// save document. Standalone checkpoints need their own shared quest state.
@@ -261,7 +250,6 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 	auto &g = *_game;
 	const auto cut = number(j.at("cutscene"), 65535),
 	           deathScene = number(j.at("deathScene"), 65535), story = number(j.at("text"), 65535),
-	           blinking = number(j.at("blinking"), 255),
 	           playTicks = number(j.at("playTicks"), UINT32_MAX);
 	const auto icon = number(j.at("icon"), 255);
 	const size_t cutCount =
@@ -280,12 +268,20 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 		require((icon + 1) * 128 <= unsigned(g._res._icnLen));
 	else
 		require(icon <= 78);
+	// Schema 1 stored hit protection and pending messages outside the native
+	// payload. Schema 2 shares the engine's queue and has one source of truth.
 	std::vector<std::array<int, 3>> messages;
-	require(j.at("messages").is_array() && j.at("messages").size() <= 256);
-	for (const auto &m : j.at("messages")) {
-		require(m.is_array() && m.size() == 3);
-		messages.push_back({int(number(m[0], g._res._pgeNum - 1)),
-		                    int(number(m[1], g._res._pgeNum - 1)), int(number(m[2], 65535))});
+	unsigned blinking = 0;
+	if (legacy) {
+		blinking = number(j.at("blinking"), 255);
+		require(j.at("messages").is_array() && j.at("messages").size() <= 256);
+		for (const auto &m : j.at("messages")) {
+			require(m.is_array() && m.size() == 3);
+			messages.push_back({int(number(m[0], g._res._pgeNum - 1)),
+			                    int(number(m[1], g._res._pgeNum - 1)), int(number(m[2], 65535))});
+		}
+	} else {
+		require(!j.contains("messages") && !j.contains("blinking"));
 	}
 	const auto hex = j.at("game").get<std::string>();
 	require(hex.size() <= 131072 && hex.size() % 2 == 0);
@@ -305,7 +301,8 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 	if (!saves::validate(file, g._res._pgeNum, version, reason, g._res._type, g._currentLevel,
 	                     g._assetFingerprint, &g._res))
 		throw std::runtime_error(reason);
-	require(bytes.size() > 60 && bytes[58] < _project.rooms.size() &&
+	require((legacy ? version == 4 : version == 5) &&
+	        bytes.size() > 60 && bytes[58] < _project.rooms.size() &&
 	        (bytes[59] * 256 + bytes[60]) > 0 && (bytes[59] * 256 + bytes[60]) < 32768);
 	// All fallible parsing/preflight above. Legacy decoder only sees the verified bytes.
 	g.loadState(&file, version);
@@ -332,21 +329,20 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 	g._cut._deathCutsceneId = deathScene;
 	g._textToDisplay = story;
 	g._currentInventoryIconNum = icon;
-	g._blinkingConradCounter = blinking;
 	g._playTicks = playTicks;
-	// Rebuild allocated/free message chains without invoking gameplay callbacks.
-	for (size_t i = 0; i < messages.size(); ++i) {
-		auto &m = g._pge_messages[i];
-		const auto &a = messages[i];
-		m.src_pge = a[1];
-		m.msg_num = a[2];
-		m.next_entry = nullptr;
-		auto **tail = &g._pge_messagesTable[a[0]];
-		while (*tail)
-			tail = &(*tail)->next_entry;
-		*tail = &m;
+	if (legacy) {
+		g._blinkingConradCounter = blinking;
+		// Prepending in reverse preserves the original delivery order.
+		for (auto i = messages.rbegin(); i != messages.rend(); ++i) {
+			auto *m = g._pge_nextFreeMessage;
+			g._pge_nextFreeMessage = m->next_entry;
+			m->src_pge = (*i)[1];
+			m->msg_num = (*i)[2];
+			auto &head = g._pge_messagesTable[(*i)[0]];
+			m->next_entry = head;
+			head = m;
+		}
 	}
-	g._pge_nextFreeMessage = messages.size() == 256 ? nullptr : &g._pge_messages[messages.size()];
 	if (revisit) {
 		auto &a = g._pgeLive[0];
 		const int old = a.room_location;
@@ -376,13 +372,14 @@ void Scene::restoreSession(const std::string &text, bool revisit) {
 	if (!_borrowed)
 		updateCollision();
 	g._endLoop = false;
-	g._inp_lastKeysHit = g._inp_lastKeysHitLeftRight = g._pge_inpKeysMask = 0;
 	g._stub->_pi.save = g._stub->_pi.load = false;
 	if (_audio) {
 		_audio->reset();
 		syncAudio(true);
 	}
-	if (!_borrowed && _values == &_localValues)
-		_checkpointSnapshot = _checkpoint ? text : std::string{};
+	// A manual playtest checkpoint can exist before any checkpoint node fires.
+	// Loading it must leave it available for repeated loads and death recovery.
+	if (!_borrowed && _values == &_localValues && &text != &_checkpointSnapshot)
+		_checkpointSnapshot = text;
 }
 } // namespace editor

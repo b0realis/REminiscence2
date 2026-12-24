@@ -6,6 +6,40 @@
 #include <algorithm>
 
 namespace editor {
+bool Scene::playtestCheckpoint(bool load, std::string &reason) {
+	try {
+		if (!load) {
+			_checkpointSnapshot = saveSession();
+			reason = "Playtest checkpoint stored for this session.";
+		} else if (!_checkpointSnapshot.empty()) {
+			restoreSession(_checkpointSnapshot);
+			reason = "Playtest checkpoint restored.";
+		} else {
+			reason = "No playtest checkpoint has been stored yet.";
+			return false;
+		}
+		return true;
+	} catch (const std::exception &e) {
+		reason = e.what();
+		return false;
+	}
+}
+
+void Scene::pollProgress(CampaignRun *campaign) {
+	if (campaign) {
+		campaign->poll(*this);
+		return;
+	}
+	auto &input = _stub->_pi;
+	if (input.save || input.load) {
+		const bool load = input.load;
+		input.load = input.save = false;
+		std::string reason;
+		const bool ok = playtestCheckpoint(load, reason);
+		_stub->notify(reason, !ok);
+	}
+}
+
 bool Scene::handleMenuInput(CampaignRun *campaign, const std::filesystem::path &directory) {
 	if (_stub->_pi.quit || (!_stub->_pi.escape && !_stub->consumePauseRequest()))
 		return false;
@@ -33,7 +67,9 @@ void Scene::showSettings(CampaignRun *campaign, const std::filesystem::path &dir
 	s.health = g._pgeLive[0].life;
 	s.score = g._score;
 	s.canSave = canSave();
-	s.canLoad = campaign ? std::filesystem::exists(campaign->path) : !_checkpointSnapshot.empty();
+	std::error_code ec;
+	s.canLoad = campaign ? std::filesystem::is_regular_file(campaign->path, ec)
+	                     : !_checkpointSnapshot.empty();
 	s.levelAvailable.fill(false);
 	s.experimentalPistolAvailable = true;
 	s.outputRate = _stub->getOutputSampleRate();
@@ -80,24 +116,11 @@ void Scene::showSettings(CampaignRun *campaign, const std::filesystem::path &dir
 		try {
 			bool success = false;
 			if (action == settings::Action::SaveGame) {
-				if (campaign)
-					success = campaign->save(*this, reason);
-				else {
-					_checkpointSnapshot = saveSession();
-					reason = "Playtest checkpoint stored for this session.";
-					success = true;
-				}
+				success = campaign ? campaign->save(*this, reason) : playtestCheckpoint(false, reason);
 				if (success)
 					s.canLoad = true;
 			} else if (action == settings::Action::LoadGame) {
-				if (campaign)
-					success = campaign->load(*this, reason);
-				else if (!_checkpointSnapshot.empty()) {
-					restoreSession(_checkpointSnapshot);
-					reason = "Playtest checkpoint restored.";
-					success = true;
-				} else
-					reason = "No playtest checkpoint has been stored yet.";
+				success = campaign ? campaign->load(*this, reason) : playtestCheckpoint(true, reason);
 			} else if (action == settings::Action::Heal && canSave()) {
 				g._pgeLive[0].life = std::max<int>(5, g._pgeLive[0].life);
 				reason = "Health restored.";

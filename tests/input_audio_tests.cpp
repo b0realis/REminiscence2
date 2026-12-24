@@ -112,6 +112,11 @@ int main(int argc, char **argv) {
 	p.padButtons[5] = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
 	input.button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, true, false);
 	input.publish(pi, p);
+	check(!pi.save, "pad quick save stays out of menus and movies");
+	input.button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, false, false);
+	input.publish(pi, p, true);
+	input.button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, true, false);
+	input.publish(pi, p, true);
 	check(pi.save, "remapped pad quick save");
 	pi.save = false;
 	input.axis(0, 0);
@@ -283,6 +288,36 @@ int main(int argc, char **argv) {
 			check(uint32_t(platform.clock - resumed) >= 33,
 			      "Long stall caused catch-up frames instead of resetting pacing");
 		}
+		platform.oversleep = 0;
+		// The preceding wake landed 2 ms late. First verify the correction,
+		// then measure complete ten-second intervals from the real deadline.
+		const auto beforeCorrection = platform.clock;
+		game->updateTiming();
+		check(platform.clock - beforeCorrection == 31, "two ms wake jitter is compensated once");
+		for (int speed : {100, 79, 50, 93}) {
+			game->_preferences.gameSpeed = speed;
+			const auto epoch = platform.clock;
+			for (int frame = 0; frame < 3 * speed; ++frame)
+				game->updateTiming();
+			check(platform.clock - epoch == 10000, "speed changes preserve fractional cadence");
+			const int period = 100000 / (30 * speed);
+			platform.clock += 2 * period - 1; // render missed nearly a whole extra tick
+			game->updateTiming();
+			auto start = platform.clock;
+			game->updateTiming();
+			check(platform.clock - start >= unsigned(period), "late render squeezed the next frame");
+			platform.oversleep = 100;
+			game->updateTiming();
+			platform.oversleep = 0;
+			start = platform.clock;
+			game->updateTiming();
+			check(platform.clock - start >= unsigned(period), "late wake caused a burst of movement");
+		}
+		platform._pi.dbgMask = PlayerInput::DF_FASTMODE;
+		const auto fastStart = platform.clock;
+		for (int frame = 0; frame < 50; ++frame)
+			game->updateTiming();
+		check(platform.clock - fastStart == 1000, "fast mode retains 50 Hz cadence");
 	}
 	{
 		std::array<uint8_t, 256 * 224> pixels{};

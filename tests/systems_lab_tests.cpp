@@ -70,16 +70,6 @@ int main(int argc, char **argv) {
             stub._pi.enter=true; tick(); idle(1);
             check(!scene->dialogueOpen(), "Log out failed to close dialogue");
         };
-        // Room-list links are rebuilt in actor-index order by Game::loadState.
-        // Compare all gameplay data except those derived serialization links.
-        auto normalized = [&](const std::string &snapshot) {
-            auto state=nlohmann::json::parse(snapshot);
-            auto bytes=state["game"].get<std::string>();
-            for(int i=0;i<scene->game()._res._pgeNum;++i)
-                bytes.replace((38+13+i*30+22)*2,8,"00000000");
-            state["game"]=bytes;
-            return state;
-        };
         auto walk = [&](int room, int x) {
             for (int i=0; i<1400; ++i) {
                 if (!scene->exitRoute().empty() ||
@@ -139,7 +129,7 @@ int main(int argc, char **argv) {
         writePNG(scene->render(),out/"14-gallery.png");
         const auto movingSave=scene->saveSession();
         idle(31); scene->restoreSession(movingSave);
-        check(normalized(scene->saveSession())==normalized(movingSave), "Moving target save lost state");
+        check(scene->saveSession()==movingSave, "Moving target save lost state");
         int hitCount=0, shotCount=0, lastFrame=-1;
         uint64_t lightGeneration=scene->states()[7].graph.nodes[2].generation;
         for (int t=0;t<500;++t) {
@@ -186,7 +176,7 @@ int main(int argc, char **argv) {
         idle(15);
         const auto repairSave=scene->saveSession();
         idle(10); scene->restoreSession(repairSave);
-        check(normalized(scene->saveSession())==normalized(repairSave), "Diagnostic save lost state");
+        check(scene->saveSession()==repairSave, "Diagnostic save lost state");
         idle(100); talk();
         check(scene->states()[3].graph.nodes[4].active && scene->states()[3].graph.nodes[0].completed &&
               !scene->states()[3].graph.nodes[3].active, "Android did not finish its diagnostic sweep");
@@ -203,7 +193,7 @@ int main(int argc, char **argv) {
         writePNG(scene->render(),out/"05-laser-test.png");
         const auto laserSave=scene->saveSession();
         idle(10); scene->restoreSession(laserSave);
-        check(normalized(scene->saveSession())==normalized(laserSave), "Laser save lost pulse timing");
+        check(scene->saveSession()==laserSave, "Laser save lost pulse timing");
         idle(70); talk();
         check(!scene->states()[4].graph.nodes[3].active && !scene->states()[4].graph.nodes[0].active,
               "Laser pulse or console failed to reset");
@@ -233,7 +223,7 @@ int main(int argc, char **argv) {
         const auto saved=scene->saveSession();
         idle(15);
         scene->restoreSession(saved);
-        check(normalized(scene->saveSession())==normalized(saved),
+        check(scene->saveSession()==saved,
               "Mid-cycle save did not restore gameplay state");
         writePNG(scene->render(),out/"08-pressure-cycle.png");
         idle(95); talk();
@@ -358,7 +348,7 @@ int main(int argc, char **argv) {
             check(scene->states()[6].graph.nodes[opening].active,"Door failed to begin opening");
             const auto saved=scene->saveSession(); const auto pixels=scene->render().pixels;
             idle(30);scene->restoreSession(saved);
-            check(normalized(saved)==normalized(scene->saveSession()) && pixels==scene->render().pixels,
+            check(saved==scene->saveSession() && pixels==scene->render().pixels,
                   "Door mid-animation save changed its phase or occupancy");
             idle(30);
             for(int t=0;t<80 && scene->states()[6].graph.nodes[sensor].active;++t) {
@@ -418,7 +408,7 @@ int main(int argc, char **argv) {
                 if(recordSwitch)idle(45);
                 writePNG(scene->render(),out/("control-"+buttonId+"-off.png"));
                 const auto saved=scene->saveSession();idle(11);scene->restoreSession(saved);
-                check(normalized(saved)==normalized(scene->saveSession()),"Switch state failed save/load: "+buttonId);
+                check(saved==scene->saveSession(),"Switch state failed save/load: "+buttonId);
                 press();effects(true);
                 if(recordSwitch)idle(45);
                 check(scene->states()[m].graph.nodes[nodeIndex(p.modules[m],entry.at("alternate"))].completed,
@@ -434,7 +424,7 @@ int main(int argc, char **argv) {
                     press();talk();effects(true);
                     const auto saved=scene->saveSession();const auto image=scene->render();
                     idle(7);scene->restoreSession(saved);
-                    check(normalized(saved)==normalized(scene->saveSession()) && image.pixels==scene->render().pixels,
+                    check(saved==scene->saveSession() && image.pixels==scene->render().pixels,
                           "Device lost exact saved phase: "+buttonId);
                     if(mode=="pulse") {
                         idle(110);effects(false);press();talk();effects(true);idle(110);effects(false);

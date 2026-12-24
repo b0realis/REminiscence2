@@ -52,6 +52,17 @@ void inputPlaytest(int frame, Workspace &app) {
 		click(316, app.testPoints.at("play-here"));
 	key(324, ImGuiKey_Escape);
 	key(328, ImGuiKey_F5, true);
+	if (frame == 330 && app.scene) {
+		app.paused = true;
+		app.scene->game()._score = 1357;
+		io.AddKeyEvent(ImGuiMod_Ctrl, true);
+	}
+	key(330, ImGuiKey_S);
+	if (frame == 332 && app.scene)
+		app.scene->game()._score = 42;
+	key(333, ImGuiKey_L);
+	if (frame == 334)
+		io.AddKeyEvent(ImGuiMod_Ctrl, false);
 	key(336, ImGuiKey_Escape);
 }
 void checkPlaytest(int frame, Workspace &app) {
@@ -79,6 +90,10 @@ void checkPlaytest(int frame, Workspace &app) {
 		            app.p.rooms[app.room].id == playtestRoom &&
 		            serialize(app.p) == playtestDocument,
 		        "PLAY HERE uses the selected graph node's room, not the canvas room");
+	if (frame == 335)
+		require(app.scene && app.paused && app.scene->game()._score == 1357 &&
+		            serialize(app.p) == playtestDocument,
+		        "Ctrl+S and Ctrl+L restore a paused playtest without changing the project");
 	if (frame == 332)
 		require(app.scene && app.scene->project().spawn.room == app.p.spawn.room &&
 		            app.scene->project().spawn.x == app.p.spawn.x &&

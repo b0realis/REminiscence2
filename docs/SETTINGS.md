@@ -146,9 +146,12 @@ is the game's checkpoint and can be loaded but not overwritten by the manual
 save button. Keep different asset editions in separate save directories.
 
 The browser shows room/time, version support and new-format previews, names and protection. Refresh picks up external changes. Loading
-preflights supported versions (2, 3 and 4), serialized counts, links and truncation
-before changing the running state. Version 4 additionally checks edition, level,
-entity count and gameplay fingerprint. Legacy saves cannot verify asset identity.
+preflights supported versions (2–5), serialized counts, links and truncation
+before changing the running state. Versions 4 and 5 additionally check edition,
+level, entity count and gameplay fingerprint. Versions 2 and 3 cannot verify
+asset identity. Format 5 preserves the damage timer, pending hit flag, previous
+direction and up to 256 ordered actor messages. Older saves start with those
+fields cleared. Older builds cannot read new snapshots.
 
 
 Return to title, level restart/selection and **EXIT GAME** ask before discarding
@@ -368,7 +371,7 @@ entry triggers a 3.5-second top-edge notice, fading over the last 0.75 seconds;
 leaving it unread does not extend the timer. Notifications can be disabled.
 Autosave and device feedback share this top row, appearing beside the journal
 when both are visible. Errors retain their longer eight-second lifetime, and
-routine autosaves cannot replace an active error. Save version 4 preserves the
+routine autosaves cannot replace an active error. Save versions 4 and 5 preserve the
 random seed and journal bits, with edition/level/gameplay-fingerprint preflight.
 Old version 2/3 saves load without
 those fields and cannot verify their edition.
@@ -398,9 +401,9 @@ The explicit `--continue` CLI option still bypasses openings and the title.
 
 `progress_store.cpp` owns the bounded, CRC32-protected autosave envelope, preview
 bytes, three-generation catalog and atomic replacement. `game_progress.cpp`
-serializes the existing version 4 state, probes immutable PGE/object/collision
+serializes the version 5 state, probes immutable PGE/object/collision
 resources in a separate Resource instance, then commits the load only after asset
-identity matches. Save format 4 remains unchanged. A preview uses 128×112 RGBA;
+identity matches. The outer bundle still accepts version 4. A preview uses 128×112 RGBA;
 the overlay owns a renderer-reset-aware texture cache. Rewind retains immutable
 preview owners and metadata alongside its existing memory ring. Its maximum
 preview memory is about 6.6 MiB for 120 snapshots.

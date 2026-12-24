@@ -219,7 +219,6 @@ bool Game::handleConfigPanel(bool recovery) {
 	}
 	session.recovery = recovery;
 	session.browseLevel = _currentLevel;
-	session.autosaves = progress::scan(_savePath, _res._type);
 	for (int age = 0; !_startupMenu && age < _rewindLen; ++age) {
 		const auto &record = _rewindRecords[(_rewindPtr - age + kRewindSize) % kRewindSize];
 		session.rewindPoints.push_back({record.preview, unsigned((_playTicks - record.tick) / 30),

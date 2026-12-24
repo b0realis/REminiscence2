@@ -471,15 +471,25 @@ There are several kinds of progress recovery. Choose one deliberately:
 | Persistent autosaves | Three recent generations per edition, including a frame preview. | Yes, when a write succeeds. |
 | Rewind through `--autosave` | Recent snapshots from this running session. | No. |
 
-**Quick save is Ctrl+S; quick load is Ctrl+L.** Manual slot 1 is selected initially.
+**Ctrl+S saves and Ctrl+L loads.** You can save during normal play while Conrad
+is alive, including in mid-jump or combat. You don't need to reach a save station.
+Wait until gameplay resumes after a movie or a story message. Recorded demos,
+death sequences and the title screen do not accept these shortcuts.
+
+Manual slot 1 is selected initially. Use **Ctrl+PageUp / Ctrl+PageDown** to
+choose among slots 1–99. Slot 0 belongs to the level's checkpoint.
 Both shortcuts use the selected manual slot and current level. These are the
 same saves used by the QoL Save / Load browser, and overwrite protection still
 applies. Optional controller shortcuts can be assigned under **QoL → Joypad**.
 Check the slot shown on the Save / Load page before overwriting progress you want to keep.
 New save filenames identify edition, level and slot, such as
 `reminiscence2-0-level1-manual-1.r2m` (edition 0 is Amiga; 1 DOS, 2 Macintosh, 3 PC-98, 4 Sega).
-Version 4 saves also validate the edition, level, entity count and a gameplay-data
+Versions 4 and 5 validate the edition, level, entity count and a gameplay-data
 fingerprint before restoring. They retain the random seed and journal state.
+Format 5 also preserves queued actions, brief protection after a hit and recent
+movement input. The game resumes from a completed simulation step. Sounds and
+cosmetic effects may restart or disappear. Older builds cannot load the new
+format. Use a separate save folder if you plan to switch back.
 Existing `.state` files (v2/v3/v4) remain readable as a fallback. V2/v3 produce a warning because
 those formats cannot identify their source assets. Keep legacy saves with their
 matching edition. A manual load clears the old rewind branch.

@@ -328,6 +328,20 @@ passes the seven-level engine integration test. Private references and extracted
 assets belong under the ignored `.local/` directory. The engine consumes these
 prepared files and does not execute a WHDLoad slave or load LHA archives directly.
 
+## Save anywhere during play
+
+Press **Ctrl+S** during live campaign gameplay, even in a jump or a firefight.
+**Ctrl+L** restores the selected slot for that level. Slot 1 is selected at
+startup. **Ctrl+PageUp / Ctrl+PageDown** change slots, and **QoL → Save / Load**
+lets you preview, name and protect saves or load one from another level.
+Each edition has 99 manual slots per level plus a separate checkpoint.
+Wait for control to return after a movie or a story message.
+
+Version 1.81 writes gameplay snapshots in format 5 and reads formats 2–5.
+New snapshots preserve pending actor messages and damage protection, including
+shots in flight. They resume the simulation without replaying transient audio
+or visual effects. Keep a separate save directory if switching back to older builds.
+
 Persistent autosaves keep three generations per edition under `--savepath`,
 separate from manual slots. They run every 60 active seconds by default, at
 checkpoints/level starts and on clean exit when possible. Use
@@ -342,7 +356,8 @@ previews and restores the retained generations.
 `--autosave` enables separate, temporary rewind history. Open **Rewind** to
 preview a moment by age, room and health before restoring it; Ctrl+R takes the
 latest snapshot directly. Newer history is discarded after restoring an older
-point. History is lost on exit or level changes.
+point. History is lost on exit or level changes. For custom campaigns and
+standalone playtests, see [campaign checkpoints](docs/CAMPAIGN_EDITOR.md#boundaries).
 
 **Session → Contextual control hints** enables short, optional reminders that
 follow current keyboard/pad bindings. They contain no puzzle solutions and are

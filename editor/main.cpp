@@ -1642,6 +1642,19 @@ struct Workspace {
 		}
 		const auto &io = ImGui::GetIO();
 		preview._pi = {};
+		// Embedded playtests use ImGui events instead of the player's SDL input.
+		// Accept a single edge even when paused to inspect a puzzle one tick at a time.
+		if (!io.WantTextInput && !guidelines && !closing && !io.KeyAlt &&
+		    (io.KeyCtrl || io.KeySuper)) {
+			const bool load = ImGui::IsKeyPressed(ImGuiKey_L, false);
+			if (load || ImGui::IsKeyPressed(ImGuiKey_S, false)) {
+				if (scene->playtestCheckpoint(load, status) && load) {
+					accumulator = 0;
+					previousTime = SDL_GetTicks();
+					step = false;
+				}
+			}
+		}
 		if (!io.WantTextInput) {
 			if (ImGui::IsKeyDown(ImGuiKey_LeftArrow))
 				preview._pi.dirMask |= PlayerInput::DIR_LEFT;
@@ -1672,7 +1685,7 @@ struct Workspace {
 		                                     (ImGui::GetContentRegionAvail().y - 75) / 224));
 		ImGui::Image((ImTextureID)(intptr_t)texture, {256 * scale, 224 * scale});
 		ImGui::TextWrapped("Room %d | Health %d | Arrows move / climb | Shift action / fire | "
-		                   "Space pistol | Enter activator",
+		                   "Space pistol | Enter activator | Ctrl+S / Ctrl+L save / load test",
 		                   scene->currentRoom() + 1, scene->game()._pgeLive[0].life);
 		if (scene->dead())
 			ImGui::TextUnformatted("Conrad died or left the room graph. Restart to try again.");

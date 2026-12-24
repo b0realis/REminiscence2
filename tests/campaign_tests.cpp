@@ -2,6 +2,7 @@
 #include "atomic_file.h"
 #include "file.h"
 #include "fs.h"
+#include "game.h"
 #include "mixer.h"
 #include "save_catalog.h"
 #include "resource.h"
@@ -20,6 +21,77 @@ static void check(bool v, const char *message) {
 	if (!v) {
 		++failures;
 		std::cerr << "FAIL: " << message << '\n';
+	}
+}
+static void collisionChecks(const char *root) {
+	FileSystem files(root);
+	HeadlessSystem stub;
+	auto game = std::make_unique<Game>(&stub, &files, &files, root, 0,
+	                                   kResourceTypeDOS, LANG_EN, kWidescreenNone, false, 0);
+	auto &g = *game;
+	std::fill_n(g._res._ctData, 256, -1);
+	g.col_clearState();
+	InitPGE init{};
+	init.collision_data_len = 1;
+	for (int n = 0; n < 255; ++n) {
+		auto &actor = g._pgeLive[n];
+		actor = {};
+		actor.index = n;
+		actor.init_PGE = &init;
+		actor.room_location = n / 48;
+		actor.pos_x = (n % 16) * 16;
+		actor.pos_y = (n / 16 % 3) * 72 + 8;
+		g.col_preparePiegeState(&actor);
+		check(actor.collision_slot == n && g.col_findSlot(n / 48 * 64 + n % 48) == n,
+		      "dense collision index differs from original insertion order");
+	}
+	auto &actor = g._pgeLive[0];
+	g.col_preparePiegeState(&actor);
+	check(actor.collision_slot == 255, "exhausted pool retained previous collision");
+	g.col_clearState();
+	check(g.col_findSlot(0) == -1 && g.col_findSlot(-1) == -1 && g.col_findSlot(4096) == -1,
+	      "collision index survived frame reset or accepted invalid cell");
+	actor.room_location = 63;
+	g.col_preparePiegeState(&actor);
+	auto other = actor;
+	g.col_preparePiegeState(&other);
+	check(g.col_findSlot(63 * 64) == 0 && g.col_findPiege(&actor, 0xFFFF) == &other &&
+	          g.col_findPiege(&other, 0xFFFF) == &actor, "overlap order changed in shared cell");
+	g._col_currentPiegeGridPosX = 0;
+	g._col_currentPiegeGridPosY = 2;
+	g._pge_currentPiegeFacingDir = false;
+	g._res._ctData[Game::CT_LEFT_ROOM + 63] = 4;
+	g._res._ctData[0x100 + 4 * 112 + 47] = 7;
+	check(g.col_getGridData(&actor, 0, -1) == 7 && g.col_getGridData(&actor, 0, -17) == 1,
+	      "probe left the adjacent room");
+	g._res._ctData[Game::CT_LEFT_ROOM + 63] = 64;
+	check(g.col_getGridData(&actor, 0, -1) == 1 && g.col_getGridPos(&actor, -16) == 0xFFFF,
+	      "invalid neighbor entered collision lookup");
+	actor.room_location = other.room_location = 64;
+	g.col_preparePiegeState(&actor);
+	g.col_preparePiegeState(&other);
+	check(g.col_findSlot(64 * 64) == 1 && g.col_findPiege(&actor, 0xFFFF) == &other &&
+	          g.col_getGridData(&actor, 0, 0) == 1 && g.col_getGridPos(&other, -16) == 0xFFFF,
+	      "off-map actors lost their shared slot or followed a nonexistent neighbor");
+	actor.room_location = 0xFE;
+	check(g.col_getGridData(&actor, 0, 0) == 1, "holding room read as playable collision data");
+	g._currentRoom = 0xFF;
+	g.col_prepareRoomState();
+	check(g._col_currentLeftRoom == 255 && g._col_currentRightRoom == 255,
+	      "invalid room inherited neighbors");
+	// Both sight checks scan as far as the right edge of the third room.
+	// A look-ahead cell can fall one past the end even with legal coordinates.
+	g.col_clearState();
+	g._currentRoom = 62;
+	g._res._ctData[Game::CT_RIGHT_ROOM + 62] = 63;
+	g.col_prepareRoomState();
+	actor.room_location = 63;
+	actor.pos_y = 160;
+	ObjectOpcodeArgs probe{&actor, -16, 1};
+	for (int x : {224, 240, 256, 32767, -32768}) {
+		actor.pos_x = x;
+		check(!g.pge_o_unk0x40(&probe) && !g.pge_o_unk0x6A(&probe),
+		      "sight probe saw a nonexistent actor beyond the edge");
 	}
 }
 static std::vector<uint8_t> saved(unsigned entities = 2) {
@@ -198,6 +270,7 @@ int main(int argc, char **argv) {
 		check(resource._levSize == 38, "archived LEV retains its extent");
 	}
 	decoderCampaign();
+	collisionChecks(argv[1]);
 	const auto original = saved();
 	check(valid(original), "valid synthetic state");
 	auto bad = original;
@@ -213,6 +286,38 @@ int main(int argc, char **argv) {
 	bad = original;
 	bad.push_back(0);
 	check(!valid(bad), "reject trailing state bytes");
+	// Each stored collision length is inclusive. A 16-byte range ending on
+	// the last byte of the last room is legal, crossing either boundary isn't.
+	auto collision = [&](unsigned offset, uint8_t last) {
+		auto data = original;
+		std::fill_n(data.begin() + 43, 8, 0);
+		data[46] = 1;
+		const size_t at = data.size() - 22;
+		data.insert(data.begin() + at, 25, 0);
+		std::fill_n(data.begin() + at, 4, 255);
+		for (unsigned i = 0; i < 4; ++i)
+			data[at + 4 + i] = offset >> (24 - 8 * i);
+		data[at + 8] = last;
+		return valid(data);
+	};
+	check(collision(0x1bf0, 15) && collision(0x1bff, 0), "allow exact collision boundaries");
+	check(!collision(0, 16) && !collision(0x6f, 1) && !collision(0x1bff, 1) &&
+	          !collision(UINT32_MAX, 0), "reject oversized, cross-room and null collision spans");
+	auto pending = original;
+	pending[5] = 5;
+	const size_t runtime = pending.size() - 20;
+	pending.insert(pending.begin() + runtime, {30, 1, 4, 0, 1, 1, 0, 0xff, 0xfe});
+	check(valid(pending), "accept hit timer, movement latch and one 16-bit actor message");
+	for (unsigned index : {1, 2, 3, 4, 5, 6}) {
+		bad = pending;
+		bad[runtime + index] = 255;
+		check(!valid(bad), "reject malformed v5 runtime flag, count or message actor");
+	}
+	for (unsigned drop = 1; drop <= 9; ++drop) {
+		bad = pending;
+		bad.erase(bad.begin() + runtime, bad.begin() + runtime + drop);
+		check(!valid(bad), "reject truncated runtime payload");
+	}
 	std::string reason;
 	check(writeAtomicFile((root / "size.gz").u8string(), true,
 	                      [](File &f) { f.write("hello world", 11); }, reason),

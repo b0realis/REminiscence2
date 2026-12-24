@@ -166,12 +166,23 @@ progress::Snapshot Game::captureSnapshot() {
 	snapshot.preview = capturePreview();
 	File f;
 	f.openMemoryBuffer(32768);
-	writeGameState(f);
+	if (!writeGameState(f))
+		return snapshot;
 	snapshot.state.resize(f.size());
 	f.seek(0);
 	if (f.ioErr() || f.read(snapshot.state.data(), snapshot.state.size()) != snapshot.state.size())
 		snapshot.state.clear();
 	return snapshot;
+}
+void Game::finishCheckpoint() {
+	_checkpointPending = false;
+	_saveStateCompleted = false;
+	if (_demoBin != -1 || _deathCutsceneCounter || _pgeLive[0].life <= 0 ||
+	    _loadMap || _currentRoom >= 64)
+		return;
+	_validSaveState = _saveStateCompleted = saveGameState(kIngameSaveSlot);
+	if (_saveStateCompleted && g_options.play_gamesaved_sound)
+		_mix.play(Resource::_gameSavedSoundData, Resource::_gameSavedSoundLen, 8000, Mixer::MAX_VOLUME);
 }
 bool Game::saveManualState(int slot, const std::string &label, bool protect, std::string &reason) {
 	if (_authoring && _authoring->ownsSaves()) return _authoring->saveCampaign(*this, reason);
@@ -246,7 +257,8 @@ bool Game::loadManualState(int level, int slot, std::string &reason) {
 }
 bool Game::savePersistent(std::string &reason) {
 	if (!_activeProgress || _demoBin != -1 || !_res._pgeNum || _pgeLive[0].life <= 0 ||
-	    _deathCutsceneCounter || _cut._id != 0xFFFF || _loadMap || _currentRoom >= 64) {
+	    _deathCutsceneCounter || _cut._id != 0xFFFF || _textToDisplay != 0xFFFF ||
+	    _loadMap || _currentRoom >= 64) {
 		reason = "Autosave waits for an active, living gameplay frame.";
 		return false;
 	}
@@ -349,12 +361,19 @@ void Game::refreshRestoredFrame() {
 	_frameTimestamp = _saveTimestamp = _stub->getTimeStamp();
 }
 void Game::updateProgress() {
-	if (_authoring && _authoring->ownsSaves()) { ++_playTicks; return; }
 	if (_demoBin != -1) {
 		_stub->setContextHint({});
 		return;
 	}
 	++_playTicks;
+	// Native dialogue runs after this tick. Its blocking presentation isn't
+	// part of a snapshot, so leave pending saves due until the next free tick.
+	if (_textToDisplay != 0xFFFF)
+		return;
+	if (_checkpointPending)
+		finishCheckpoint();
+	if (_authoring && _authoring->ownsSaves())
+		return;
 	_activeProgress = true;
 	if (_autoSave && _playTicks - _lastRewindTick >= 150 && _pgeLive[0].life > 0 &&
 	    !_deathCutsceneCounter && _cut._id == 0xFFFF && !_loadMap)
@@ -362,10 +381,14 @@ void Game::updateProgress() {
 	const auto kind = _hints.update(_playTicks, _preferences.contextualHints, _nearInteraction,
 	                                _pgeLive[0].current_inventory_PGE != 255,
 	                                _pgeLive[0].life > 0 && _pgeLive[0].life <= 1);
-	auto inputPreferences = _preferences;
-	_stub->readPreferences(inputPreferences);
-	_stub->setContextHint(hints::text(kind, inputPreferences, _stub->rawJoystickActive(),
-	                                  _stub->controllerLabelStyle()));
+	if (kind == hints::Kind::None) {
+		_stub->setContextHint({});
+	} else {
+		auto inputPreferences = _preferences;
+		_stub->readPreferences(inputPreferences);
+		_stub->setContextHint(hints::text(kind, inputPreferences, _stub->rawJoystickActive(),
+		                                  _stub->controllerLabelStyle()));
+	}
 	if (!_preferences.diskAutosave || _playTicks < _nextPersistentAttempt ||
 	    (!_persistentDue &&
 	     _playTicks - _lastPersistentTick < uint64_t(_preferences.diskAutosaveSeconds) * 30))

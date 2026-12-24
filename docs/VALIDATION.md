@@ -12,6 +12,33 @@ its screenshot was present in the exported tree. The public Ogg regression uses
 an independent synthetic tone; optional private walkthroughs remain available
 locally. Documentation boundaries and staged whitespace checks passed.
 
+## Patch 1.81 — save continuity and frame pacing
+
+On Apple Silicon, the release build passed **71/71 CTest checks** in 56.47 s.
+The Clang 22 build with AddressSanitizer, UndefinedBehaviorSanitizer and leak
+detection passed **71/71** in 257.27 s. Both used Amiga, DOS/GOG and Sega CD
+assets with isolated save directories.
+
+- Two seven-chapter Amiga route probes ran for 21,000 ticks in total. The
+  second saved and restored every 37 ticks. Both runs produced the same
+  rolling hash of serialized gameplay state across the playable ticks.
+  A separate local check restored a movement animation in a fresh process
+  and compared the following 80 ticks byte for byte on each edition.
+  The routes restart on story and death transitions.
+- Combat tests compare every tick of a shot in both directions across all
+  three editions. The interrupted run quick-saves, loads and rewinds. The
+  Systems Lab checks now include room-list links in exact snapshot comparisons.
+- Format tests cover older saves, a full 256-message pool, invalid links,
+  out-of-room collision data, damaged rewind entries, failed checkpoint writes
+  and retry behavior. Widget tests restore a paused editor playtest without
+  changing the design document.
+- Simulated clocks verify ten-second intervals at 50%, 79%, 93% and 100% speed,
+  fast mode, timer rollover and recovery from both render and sleep delays.
+  A local collision comparison used 20,000 iterations per sample with one
+  cell per actor and 16 lookups per iteration. Median times across three
+  runs fell from 134 to 86 ns at 12 actors, 830 to 288 ns at 48 and 6,168
+  to 1,037 ns at 180. These figures measure just the collision workload.
+
 ## Patch 1.80 — standalone build guide and editor packages
 
 Fresh Apple Silicon configurations verified both isolated targets with testing

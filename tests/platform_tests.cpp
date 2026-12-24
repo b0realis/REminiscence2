@@ -297,6 +297,39 @@ static int checkRate(int rate) {
 		return 83;
 	platform->setMenuInputEnabled(false);
 	platform->setGameplayActive(true);
+	for (const auto symbol : {SDLK_s, SDLK_l, SDLK_r, SDLK_PAGEUP, SDLK_PAGEDOWN}) {
+		SDL_Event hotkey{};
+		hotkey.type = SDL_KEYDOWN;
+		hotkey.key.keysym.sym = symbol;
+		hotkey.key.keysym.scancode = SDL_GetScancodeFromKey(symbol);
+		hotkey.key.keysym.mod = KMOD_LCTRL;
+		SDL_PushEvent(&hotkey);
+		platform->processEvents();
+		auto &pi = platform->_pi;
+		if (pi.save != (symbol == SDLK_s) || pi.load != (symbol == SDLK_l) ||
+		    pi.rewind != (symbol == SDLK_r) ||
+		    pi.stateSlot != (symbol == SDLK_PAGEUP) - (symbol == SDLK_PAGEDOWN))
+			return 91;
+		pi = {};
+		hotkey.key.repeat = 1;
+		SDL_PushEvent(&hotkey);
+		hotkey.key.repeat = 0;
+		hotkey.type = SDL_KEYUP;
+		SDL_PushEvent(&hotkey);
+		platform->processEvents();
+		if (pi.save || pi.load || pi.rewind || pi.stateSlot)
+			return 92;
+		platform->setGameplayActive(false);
+		hotkey.type = SDL_KEYDOWN;
+		SDL_PushEvent(&hotkey);
+		platform->processEvents();
+		platform->setGameplayActive(true);
+		hotkey.type = SDL_KEYUP;
+		SDL_PushEvent(&hotkey);
+		platform->processEvents();
+		if (pi.save || pi.load || pi.rewind || pi.stateSlot)
+			return 93;
+	}
 	platform->setCutsceneSkipEnabled(true);
 	pointer.type = SDL_MOUSEBUTTONDOWN;
 	SDL_PushEvent(&pointer);

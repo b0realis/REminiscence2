@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Release packages and reproducible recipes
 
-See the [1.80 preview notes](RELEASE_NOTES_1.80.md) for the combined feature
-summary, validation and screenshots.
+Read the [1.81 preview notes](RELEASE_NOTES_1.81.md) for the save format
+change, controls, downloads and test results. The [1.80 overview](RELEASE_NOTES_1.80.md)
+covers the visual editor and Systems Lab.
 
 For a development checkout or separate player/editor builds, start with the
 [standalone build guide](BUILDING.md). Desktop ZIP/tar downloads now also include

@@ -111,6 +111,20 @@ static void sceneMenuChecks(const std::filesystem::path &root, const assets::Sou
 	          !stub._pi.enter && !stub._pi.escape,
 	      "QoL input exited or leaked into gameplay");
 	check(!scene.handleMenuInput(nullptr, root), "QoL reopened without a fresh request");
+	scene.game()._pgeLive[0].life = 1;
+	stub._pi.load = true;
+	scene.pollProgress(nullptr);
+	check(scene.game()._pgeLive[0].life == 5, "Loading a marker-free manual checkpoint erased it");
+	scene.game()._pgeLive[0].life = 3;
+	stub._pi.save = true;
+	scene.pollProgress(nullptr);
+	for (int i = 0; i < 2; ++i) {
+		scene.game()._pgeLive[0].life = 1;
+		stub._pi.load = true;
+		scene.pollProgress(nullptr);
+		check(!stub._pi.save && !stub._pi.load && scene.game()._pgeLive[0].life == 3,
+		      "Playtest quick save cannot be restored repeatedly");
+	}
 	stub.menu = [&](settings::Session &s) { s.action = settings::Action::Quit; };
 	stub._pi.escape = true;
 	check(scene.handleMenuInput(nullptr, root) && stub._pi.quit, "Explicit Exit Game did not quit");

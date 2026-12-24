@@ -172,11 +172,11 @@ public:
 			pi.backspace = held & Inventory;
 		if (changed & Pause)
 			pi.escape = held & Pause;
-		if (pressed & Save)
+		if (gameplay && (pressed & Save))
 			pi.save = true;
-		if (pressed & Load)
+		if (gameplay && (pressed & Load))
 			pi.load = true;
-		if (pressed & Rewind)
+		if (gameplay && (pressed & Rewind))
 			pi.rewind = true;
 		_published = held;
 	}
@@ -196,6 +196,7 @@ public:
 		pi.dirMask = 0;
 		pi.enter = pi.space = pi.shift = pi.backspace = pi.escape = false;
 		pi.save = pi.load = pi.rewind = false;
+		pi.stateSlot = 0;
 		pi.cutsceneSkip = false;
 	}
 };

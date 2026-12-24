@@ -71,6 +71,8 @@ public:
 	// Uses the same QoL overlay as the native player, with authored save/actions.
 	void showSettings(CampaignRun *, const std::filesystem::path &profileDirectory);
 	bool handleMenuInput(CampaignRun *, const std::filesystem::path &profileDirectory);
+	void pollProgress(CampaignRun *);
+	bool playtestCheckpoint(bool load, std::string &reason);
 	void present();
 
 private:

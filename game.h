@@ -39,7 +39,7 @@ struct Game {
 		kRewindSize = 120, // 10mins (~2MB)
 		kAutoSaveSlot = 255,
 		kAutoSaveIntervalMs = 5 * 1000,
-		kSaveVersion = 4
+		kSaveVersion = 5
 	};
 
 	enum {
@@ -80,7 +80,7 @@ struct Game {
 	SystemStub *_stub;
 	FileSystem *_fs;
 	const char *_savePath;
-	File _rewindBuffer[kRewindSize];
+	std::unique_ptr<File> _rewindBuffer[kRewindSize];
 	int _rewindPtr, _rewindLen;
 	struct RewindRecord {
 		std::shared_ptr<const progress::Preview> preview;
@@ -121,15 +121,15 @@ struct Game {
 	uint8_t _currentIcon;
 	bool _loadMap;
 	uint8_t _printLevelCodeCounter;
-	uint32_t _randSeed;
+	uint32_t _randSeed = 0;
 	uint32_t _assetFingerprint = 0;
 	journal::State _journal;
-	unsigned _timingRemainder = 0;
+	unsigned _timingRemainder = 0, _timingRate = 0;
 	uint32_t _timingExpected = UINT32_MAX;
 	uint16_t _currentInventoryIconNum = 0;
 	uint16_t _curMonsterFrame;
 	uint16_t _curMonsterNum;
-	uint8_t _blinkingConradCounter;
+	uint8_t _blinkingConradCounter = 0;
 	uint16_t _textToDisplay;
 	bool _eraseBackground;
 	AnimBufferState _animBuffer0State[AnimBuffers::kCapacity];
@@ -138,9 +138,9 @@ struct Game {
 	AnimBufferState _animBuffer3State[AnimBuffers::kCapacity];
 	AnimBuffers _animBuffers;
 	uint16_t _deathCutsceneCounter;
-	bool _saveStateCompleted;
+	bool _saveStateCompleted = false, _checkpointPending = false;
 	bool _endLoop;
-	uint32_t _frameTimestamp;
+	uint32_t _frameTimestamp = 0;
 	WidescreenMode _widescreenMode;
 	bool _autoSave;
 	uint32_t _saveTimestamp;
@@ -209,7 +209,7 @@ struct Game {
 	LivePGE _pgeLive[256];
 	uint8_t _pge_currentPiegeRoom;
 	bool _pge_currentPiegeFacingDir; // (false == left)
-	bool _pge_processOBJ;
+	bool _pge_processOBJ = false;
 	uint8_t _pge_inpKeysMask;
 	uint16_t _pge_opGunVar;
 	uint16_t _pge_compareVar1;
@@ -394,7 +394,8 @@ struct Game {
 
 	// collision
 	CollisionSlot _col_slots[256];
-	uint8_t _col_curPos;
+	uint8_t _col_curPos = 0;
+	uint8_t _col_slotByCell[65 * 64]; // 64 maps + off-map actor room 64, 0xFF means empty
 	CollisionSlot *_col_slotsTable[256];
 	CollisionSlot *_col_curSlot;
 	CollisionSlot2 _col_slots2[256];
@@ -429,8 +430,8 @@ struct Game {
 
 
 	// input
-	uint8_t _inp_lastKeysHit;
-	uint8_t _inp_lastKeysHitLeftRight;
+	uint8_t _inp_lastKeysHit = 0;
+	uint8_t _inp_lastKeysHitLeftRight = 0;
 	int _inp_demPos;
 
 	void inp_handleSpecialKeys();
@@ -444,12 +445,14 @@ struct Game {
 	void makeGameStateName(uint8_t slot, char *buf, size_t capacity);
 	bool saveGameState(uint8_t slot);
 	bool loadGameState(uint8_t slot);
-	void saveState(File *f);
+	bool saveState(File *f);
 	void loadState(File *f, int version);
+	void restoreRoomLists();
+	void finishCheckpoint();
 	void clearStateRewind();
 	bool saveStateRewind();
 	bool loadStateRewind(unsigned age = 0);
-	void writeGameState(File &file);
+	bool writeGameState(File &file);
 	std::shared_ptr<const progress::Preview> capturePreview();
 	progress::Snapshot captureSnapshot();
 	bool saveManualState(int slot, const std::string &label, bool protect, std::string &reason);

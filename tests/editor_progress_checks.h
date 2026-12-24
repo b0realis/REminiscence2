@@ -195,6 +195,21 @@ static void campaignSnapshotChecks(const std::filesystem::path &root, const asse
 	restored.restoreSession(queued);
 	check(restored.game()._pge_messagesTable[1] && restored.saveSession() == queued,
 	      "Native message queue was lost/reordered on restore");
+	// Recreate the previous scene schema from a snapshot with an empty inbox.
+	auto legacy = json::parse(good);
+	auto hex = legacy.at("game").get<std::string>();
+	hex.replace(8, 4, "0004");
+	hex.erase(hex.size() - 50, 10); // five v5 runtime bytes before the v4 trailer
+	legacy["schema"] = 1;
+	legacy["game"] = hex;
+	legacy["blinking"] = 17;
+	legacy["messages"] = {{1, 2, 9}, {1, 0, 7}};
+	restored.restoreSession(legacy.dump());
+	const auto *head = restored.game()._pge_messagesTable[1];
+	check(restored.game()._blinkingConradCounter == 17 && head && head->msg_num == 9 &&
+	          head->next_entry && head->next_entry->msg_num == 7 && !head->next_entry->next_entry,
+	      "Legacy campaign lost its shield or queued puzzle signals");
+	restored.restoreSession(queued);
 	CampaignRun run;
 	run.campaign.stages = {Stage{}};
 	run.campaign.stages[0].id = "level";
@@ -221,6 +236,14 @@ static void campaignSnapshotChecks(const std::filesystem::path &root, const asse
 	run.enter(checkpoint);
 	checkpoint.tick();
 	check(checkpoint.checkpointRequested(), "Checkpoint did not request a campaign save");
+	const auto validPath = run.path;
+	run.path = root; // a directory cannot be replaced by a save file
+	run.poll(checkpoint);
+	check(checkpoint.checkpointRequested() && run.retryPending, "Failed write consumed checkpoint");
+	run.path = validPath;
+	run.poll(checkpoint);
+	check(checkpoint.checkpointRequested(), "Failed checkpoint retried without backoff");
+	stub.sleep(10000);
 	run.poll(checkpoint);
 	check(!checkpoint.checkpointRequested() &&
 	          run.progress.levels.at("level") == checkpoint.saveSession(),

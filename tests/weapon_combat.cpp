@@ -87,6 +87,24 @@ int main(int argc, char **argv) {
 					platform._pi.space = tick == 35;
 					platform._pi.shift = tick == 55; // One shot, no automatic follow-up.
 					game->mainLoop();
+					// Compare the rest of the same encounter to uninterrupted play.
+					// Save while the shot is in flight, with the mutant moved to the
+					// head of this room's actor list. Exercise both restore paths.
+					if (variant == 1 && tick == 56) {
+						game->_stateSlot = 7;
+						platform._pi.save = true;
+						game->inp_handleSpecialKeys();
+						const auto saved = game->_score;
+						game->_score = 123456;
+						platform._pi.load = true;
+						game->inp_handleSpecialKeys();
+						check(game->_score == saved, "In-flight quick save/load lost state");
+					}
+					if (variant == 1 && tick == 59) {
+						check(game->saveStateRewind() && game->loadStateRewind(),
+						      "In-flight rewind failed");
+						game->refreshRestoredFrame();
+					}
 					damaged |= enemy.life < startingHealth;
 					if (variant >= 2 && game->_weaponFx.next) {
 						const auto &shot = game->_weaponFx.shots[0];

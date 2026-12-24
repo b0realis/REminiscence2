@@ -493,7 +493,10 @@ int main(int argc, char **argv) {
 			std::vector<uint8_t> original(snapshot.size());
 			snapshot.seek(0);
 			snapshot.read(original.data(), original.size());
-			for (int legacyVersion : {2, 3}) {
+			// Remove the variable v5 block before the fixed v4 trailer.
+			const size_t legacyEnd = 13 + game->_res._pgeNum * 30 + 0x1C00 +
+			                         (game->_col_slots2Cur - game->_col_slots2) * 25 + 2;
+			for (int legacyVersion : {2, 3, 4}) {
 				const int slot = 95 + legacyVersion;
 				File legacy;
 				if (!legacy.open(saves::name(-1, 0, slot).c_str(), "wb", argv[2]))
@@ -502,10 +505,13 @@ int main(int argc, char **argv) {
 				legacy.writeUint16BE(legacyVersion);
 				char description[32] = "level=1 room=0";
 				legacy.write(description, 32);
-				legacy.write(original.data(), original.size() - 20 - (legacyVersion == 2 ? 2 : 0));
+				legacy.write(original.data(), legacyEnd - (legacyVersion == 2 ? 2 : 0));
+				if (legacyVersion == 4)
+					legacy.write(original.data() + original.size() - 20, 20);
 				legacy.close();
 				game->_score = 123456;
-				if (!game->loadGameState(slot) || game->_score != score || game->_journal.unlocked)
+				if (!game->loadGameState(slot) || game->_score != score ||
+				    (legacyVersion < 4 && game->_journal.unlocked))
 					return 35;
 			}
 			if (!game->loadGameState(1))
@@ -532,24 +538,24 @@ int main(int argc, char **argv) {
 			};
 			auto truncated = original;
 			truncated.pop_back();
-			if (!malformed(truncated, 4))
+			if (!malformed(truncated, Game::kSaveVersion))
 				return 11;
 			auto badAnimation = original;
 			badAnimation[13 + 16] = badAnimation[13 + 17] = 255;
-			if (!malformed(badAnimation, 4))
+			if (!malformed(badAnimation, Game::kSaveVersion))
 				return 61;
 			auto badScript = original;
 			badScript[13 + 20] = badScript[13 + 21] = 255;
-			if (!malformed(badScript, 4))
+			if (!malformed(badScript, Game::kSaveVersion))
 				return 62;
 			auto badType = original;
 			badType[13] = badType[14] = 255;
-			if (!malformed(badType, 4))
+			if (!malformed(badType, Game::kSaveVersion))
 				return 63;
 			auto badLink = original;
 			// First PGE's serialized next-in-room link must stay inside the entity table.
 			badLink[13 + 22] = 0x7F;
-			if (!malformed(badLink, 3) || !malformed(original, UINT16_MAX))
+			if (!malformed(badLink, Game::kSaveVersion) || !malformed(original, UINT16_MAX))
 				return 12;
 			const auto catalog = saves::scan(argv[2], 0, kResourceTypeAmiga);
 			if (catalog.size() != 100 || !catalog[1].supported || !catalog[2].exists ||
@@ -688,8 +694,11 @@ int main(int argc, char **argv) {
 		return 64;
 	// Deterministic traversal stress across every chapter. These are route probes,
 	// not a full playthrough: queued story/death scenes restart the local route.
-	auto replay = [&] {
+	// Compare an uninterrupted run against repeated restores. A prime interval
+	// samples different phases of the movement and action inputs on each pass.
+	auto replay = [&](bool restore) {
 		uint32_t hash = 2166136261u;
+		std::vector<uint8_t> bytes;
 		game->_preferences.diskAutosave = false;
 		for (int level = 0; level < 7; ++level) {
 			if (!game->startSettingsLevel(level, kSkillNormal, reason))
@@ -715,21 +724,24 @@ int main(int argc, char **argv) {
 				if (game->_currentLevel != level || game->_cut._id != 0xffff ||
 				    game->_pgeLive[0].life <= 0)
 					continue;
-				if (tick % 300 == 0 && (!game->saveGameState(90) || !game->loadGameState(90)))
+				if (restore && tick % 37 == 0 &&
+				    (!game->saveGameState(90) || !game->loadGameState(90)))
 					throw std::runtime_error("route save/load failed");
-				if (tick % 30 == 0) {
-					File state;
-					state.openMemoryBuffer(32768);
-					game->saveState(&state);
-					state.seek(0);
-					for (unsigned i = 0; i < state.size(); ++i)
-						hash = (hash ^ state.readByte()) * 16777619u;
-				}
+				File state;
+				state.openMemoryBuffer(32768);
+				if (!game->saveState(&state))
+					throw std::runtime_error("route snapshot failed");
+				bytes.resize(state.size());
+				state.seek(0);
+				if (state.read(bytes.data(), bytes.size()) != bytes.size())
+					throw std::runtime_error("route snapshot truncated");
+				for (uint8_t byte : bytes)
+					hash = (hash ^ byte) * 16777619u;
 			}
 		}
 		return hash;
 	};
-	const auto replayA = replay(), replayB = replay();
+	const auto replayA = replay(false), replayB = replay(true);
 	if (replayA != replayB) {
 		std::cerr << "Non-deterministic route replay " << replayA << ' ' << replayB << '\n';
 		return 60;
@@ -778,6 +790,100 @@ int main(int argc, char **argv) {
 	if (game->_playTicks != ticks || progress::scan(recoveryPath, 0).size() != 2)
 		return 42;
 	game->clearStateRewind();
+	// A full inbox must survive disk and memory restores, preserving delivery
+	// order, the free-list boundary, diagonal movement and post-hit protection.
+	game->pge_resetMessages();
+	for (int i = 0; i < 256; ++i)
+		game->pge_sendMessage(i % 2, 0, 100 + i);
+	game->_blinkingConradCounter = 23;
+	game->_pge_processOBJ = true;
+	game->_inp_lastKeysHitLeftRight = PlayerInput::DIR_LEFT;
+	if (!game->saveGameState(82) || game->_pge_nextFreeMessage)
+		return 101;
+	for (int restore = 0; restore < 2; ++restore) {
+		if (restore && !game->saveStateRewind())
+			return 102;
+		game->pge_resetMessages();
+		game->_blinkingConradCounter = 0;
+		game->_pge_processOBJ = false;
+		game->_inp_lastKeysHitLeftRight = PlayerInput::DIR_RIGHT;
+		if (!(restore ? game->loadStateRewind() : game->loadGameState(82)) ||
+		    game->_blinkingConradCounter != 23 || !game->_pge_processOBJ ||
+		    game->_inp_lastKeysHitLeftRight != PlayerInput::DIR_LEFT || game->_pge_nextFreeMessage)
+			return 103;
+		auto *message = game->_pge_messagesTable[0];
+		for (int i = 255; i >= 0; --i) {
+			if (!message || message->msg_num != 100 + i || message->src_pge != i % 2)
+				return 104;
+			message = message->next_entry;
+		}
+		if (message)
+			return 105;
+	}
+	game->pge_clearMessages(0);
+	game->pge_sendMessage(0, 0, 1);
+	if (!game->_pge_nextFreeMessage || game->_pge_messagesTable[0])
+		return 106; // Still shielded.
+	if (!game->loadPersistent(initial, reason))
+		return 107;
+	// Save failure must not evict good history. Bad rewind bytes must not
+	// partially apply, even when the ring has wrapped past its capacity.
+	for (int n = 0; n < Game::kRewindSize + 2; ++n) {
+		game->_score = n;
+		if (!game->saveStateRewind())
+			return 108;
+	}
+	const int ptr = game->_rewindPtr;
+	game->pge_sendMessage(0, 0, 123);
+	game->_pge_messagesTable[0]->src_pge = game->_res._pgeNum;
+	if (game->saveStateRewind() || game->_rewindPtr != ptr || game->_rewindLen != Game::kRewindSize)
+		return 109;
+	game->pge_resetMessages();
+	auto &broken = *game->_rewindBuffer[ptr];
+	broken.seek(38);
+	broken.writeByte(255);
+	game->_score = 9999;
+	if (game->loadStateRewind() || game->_score != 9999 || game->_rewindLen != Game::kRewindSize ||
+	    !game->loadStateRewind(Game::kRewindSize - 1) || game->_score != 2 || game->_rewindLen)
+		return 110;
+	if (!game->loadPersistent(initial, reason))
+		return 111;
+	// Checkpoint opcodes are raised before the invoking actor finishes its
+	// rule. Only the completed frame may be written or marked as saved.
+	game->_preferences.diskAutosave = false;
+	game->pge_op_saveState(nullptr);
+	if (!game->_checkpointPending || game->_saveStateCompleted)
+		return 112;
+	game->_textToDisplay = 0;
+	game->updateProgress();
+	if (!game->_checkpointPending || game->savePersistent(reason))
+		return 117;
+	game->_textToDisplay = 0xFFFF;
+	game->_score = 717;
+	game->mainLoop();
+	const auto completedScore = game->_score; // The opening scripts can award points.
+	game->_score = 0;
+	if (game->_checkpointPending || !game->_validSaveState || !game->loadGameState(0) ||
+	    !completedScore || game->_score != completedScore)
+		return 113;
+	const auto checkpointFile = (recovery / progress::manualFilename(0, 0, 0)).string();
+	game->_savePath = checkpointFile.c_str(); // A file cannot contain a save directory.
+	game->pge_op_saveState(nullptr);
+	game->finishCheckpoint();
+	game->_savePath = recoveryPath.c_str();
+	if (game->_saveStateCompleted || game->_validSaveState || !game->loadGameState(0))
+		return 114;
+	// Conflicting requests must never save over a slot, even if a load fails.
+	game->_stateSlot = 82;
+	platform._pi.stateSlot = 1;
+	platform._pi.save = platform._pi.load = true;
+	game->inp_handleSpecialKeys();
+	if (game->_stateSlot != 83 || platform._pi.save || platform._pi.load ||
+	    std::filesystem::exists(recovery / progress::manualFilename(0, 0, 83)))
+		return 115;
+	game->_preferences.diskAutosave = true;
+	if (!game->loadPersistent(initial, reason))
+		return 116;
 	// Exact selection drops the chosen point and newer branch, preserving older history.
 	for (int n = 0; n < 4; ++n) {
 		game->_score = n;

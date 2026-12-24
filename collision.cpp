@@ -11,6 +11,10 @@
 
 void Game::col_prepareRoomState() {
 	memset(_col_activeCollisionSlots, 0xFF, sizeof(_col_activeCollisionSlots));
+	if (_currentRoom >= 64) {
+		_col_currentLeftRoom = _col_currentRightRoom = 0xFF;
+		return;
+	}
 	_col_currentLeftRoom = _res._ctData[CT_LEFT_ROOM + _currentRoom];
 	_col_currentRightRoom = _res._ctData[CT_RIGHT_ROOM + _currentRoom];
 	for (int i = 0; i != _col_curPos; ++i) {
@@ -36,6 +40,10 @@ void Game::col_prepareRoomState() {
 }
 
 void Game::col_clearState() {
+	// Most rooms occupy only a handful of cells. Each occupied cell owns
+	// one head in the table, regardless of how many actors overlap there.
+	for (unsigned slot = 0; slot < _col_curPos; ++slot)
+		_col_slotByCell[_col_slotsTable[slot]->ct_pos] = 0xFF;
 	_col_curPos = 0;
 	_col_curSlot = _col_slots;
 }
@@ -43,8 +51,10 @@ void Game::col_clearState() {
 void Game::col_preparePiegeState(LivePGE *pge) {
 	debug(DBG_COL, "Game::col_preparePiegeState() pge_num=%ld", pge - &_pgeLive[0]);
 	CollisionSlot *ct_slot1, *ct_slot2;
+	// No actor may retain a stale slot from the previous frame if the pool
+	// fills up or its first cell is outside the visible rooms.
+	pge->collision_slot = 0xFF;
 	if (pge->init_PGE->collision_data_len == 0) {
-		pge->collision_slot = 0xFF;
 		return;
 	}
 	int i = 0;
@@ -54,15 +64,9 @@ void Game::col_preparePiegeState(LivePGE *pge) {
 		if (ct_slot2 + 1 > &_col_slots[255])
 			return;
 		_col_curSlot = ct_slot2 + 1;
-		int16_t pos = col_getGridPos(pge, i);
-		if (pos < 0) {
-			if (ct_slot1 == 0) {
-				pge->collision_slot = 0xFF;
-			} else {
-				ct_slot1->index = 0xFFFF;
-			}
+		const uint16_t pos = col_getGridPos(pge, i);
+		if (pos == 0xFFFF)
 			return;
-		}
 		ct_slot2->ct_pos = pos;
 		ct_slot2->live_pge = pge;
 		ct_slot2->index = 0xFFFF;
@@ -89,6 +93,7 @@ void Game::col_preparePiegeState(LivePGE *pge) {
 			}
 		} else {
 			ct_slot2->prev_slot = 0;
+			_col_slotByCell[pos] = _col_curPos;
 			_col_slotsTable[_col_curPos] = ct_slot2;
 			if (ct_slot1 == 0) {
 				pge->collision_slot = _col_curPos;
@@ -103,11 +108,14 @@ void Game::col_preparePiegeState(LivePGE *pge) {
 }
 
 uint16_t Game::col_getGridPos(LivePGE *pge, int16_t dx) {
-	int16_t x = pge->pos_x + dx;
-	int16_t y = pge->pos_y;
+	int x = pge->pos_x + dx;
+	int y = pge->pos_y;
 
-	int8_t c = pge->room_location;
-	if (c < 0) return 0xFFFF;
+	int c = pge->room_location;
+	// Native scripts park actors in room 64. They still participate in slot
+	// ordering and overlaps there, but have no terrain or neighboring rooms.
+	if (c > 64 || (c == 64 && (unsigned(x) >= 256 || unsigned(y) >= 216)))
+		return 0xFFFF;
 
 	if (x < 0) {
 		c = _res._ctData[CT_LEFT_ROOM + c];
@@ -129,7 +137,7 @@ uint16_t Game::col_getGridPos(LivePGE *pge, int16_t dx) {
 
 	x = (x + 8) >> 4;
 	y = (y - 8) / 72;
-	if (x < 0 || x > 15 || y < 0 || y > 2) {
+	if ((c >= 64 && pge->room_location != 64) || x < 0 || x > 15 || y < 0 || y > 2) {
 		return 0xFFFF;
 	} else {
 		return y * 16 + x + c * 64;
@@ -137,54 +145,42 @@ uint16_t Game::col_getGridPos(LivePGE *pge, int16_t dx) {
 }
 
 int16_t Game::col_findSlot(int16_t pos) {
-	for (uint16_t i = 0; i < _col_curPos; ++i) {
-		if (_col_slotsTable[i]->ct_pos == pos)
-			return i;
-	}
-	return -1;
+	// Shared by actor placement and projectile traces. Preserve the original
+	// first slot and linked overlap order, without scanning every occupied cell.
+	if (!_col_curPos || unsigned(pos) >= sizeof(_col_slotByCell))
+		return -1;
+	const uint8_t slot = _col_slotByCell[pos];
+	return slot == 0xFF ? -1 : slot;
 }
 
 int16_t Game::col_getGridData(LivePGE *pge, int16_t dy, int16_t dx) {
-	if (_pge_currentPiegeFacingDir) {
-		dx = -dx;
+	int room = pge->room_location;
+	if (room >= 64)
+		return 1;
+	int x = _col_currentPiegeGridPosX + (_pge_currentPiegeFacingDir ? -dx : dx);
+	int y = _col_currentPiegeGridPosY + dy;
+	// The native grid shares an edge row between vertical neighbors. Resolve
+	// one seam in the original order, then reject anything beyond that room.
+	if (x < 0) {
+		room = _res._ctData[CT_LEFT_ROOM + room];
+		x += 16;
+	} else if (x >= 16) {
+		room = _res._ctData[CT_RIGHT_ROOM + room];
+		x -= 16;
+	} else if (y < 1) {
+		room = _res._ctData[CT_UP_ROOM + room];
+		y += 6;
+	} else if (y >= 7) {
+		room = _res._ctData[CT_DOWN_ROOM + room];
+		y -= 6;
 	}
-	const int16_t pge_grid_y = _col_currentPiegeGridPosY + dy;
-	const int16_t pge_grid_x = _col_currentPiegeGridPosX + dx;
-	const int8_t *room_ct_data;
-	int8_t next_room;
-	if (pge_grid_x < 0) {
-		room_ct_data = &_res._ctData[CT_LEFT_ROOM];
-		next_room = room_ct_data[pge->room_location];
-		if (next_room < 0) return 1;
-		room_ct_data += pge_grid_x + 16 + pge_grid_y * 16 + next_room * 0x70;
-		return (int16_t)room_ct_data[0x40];
-	} else if (pge_grid_x >= 16) {
-		room_ct_data = &_res._ctData[CT_RIGHT_ROOM];
-		next_room = room_ct_data[pge->room_location];
-		if (next_room < 0) return 1;
-		room_ct_data += pge_grid_x - 16 + pge_grid_y * 16 + next_room * 0x70;
-		return (int16_t)room_ct_data[0x80];
-	} else if (pge_grid_y < 1) {
-		room_ct_data = &_res._ctData[CT_UP_ROOM];
-		next_room = room_ct_data[pge->room_location];
-		if (next_room < 0) return 1;
-		room_ct_data += pge_grid_x + (pge_grid_y + 6) * 16 + next_room * 0x70;
-		return (int16_t)room_ct_data[0x100];
-	} else if (pge_grid_y >= 7) {
-		room_ct_data = &_res._ctData[CT_DOWN_ROOM];
-		next_room = room_ct_data[pge->room_location];
-		if (next_room < 0) return 1;
-		room_ct_data += pge_grid_x + (pge_grid_y - 6) * 16 + next_room * 0x70;
-		return (int16_t)room_ct_data[0xC0];
-	} else {
-		room_ct_data = &_res._ctData[0x100];
-		room_ct_data += pge_grid_x + pge_grid_y * 16 + pge->room_location * 0x70;
-		return (int16_t)room_ct_data[0];
-	}
+	if (unsigned(room) >= 64 || unsigned(x) >= 16 || unsigned(y) >= 7)
+		return 1;
+	return _res._ctData[0x100 + room * 0x70 + y * 16 + x];
 }
 
 LivePGE *Game::col_findPiege(LivePGE *pge, uint16_t arg2) {
-	if (pge->collision_slot != 0xFF) {
+	if (pge->collision_slot < _col_curPos) {
 		CollisionSlot *slot = _col_slotsTable[pge->collision_slot];
 		while (slot) {
 			if (slot->live_pge == pge) {
@@ -205,7 +201,7 @@ uint8_t Game::col_findCurrentCollidingObject(LivePGE *pge, uint8_t n1, uint8_t n
 	if (pge_out) {
 		*pge_out = pge;
 	}
-	if (pge->collision_slot != 0xFF) {
+	if (pge->collision_slot < _col_curPos) {
 		CollisionSlot *cs = _col_slotsTable[pge->collision_slot];
 		while (cs) {
 			LivePGE *col_pge = cs->live_pge;
@@ -226,7 +222,7 @@ uint8_t Game::col_findCurrentCollidingObject(LivePGE *pge, uint8_t n1, uint8_t n
 
 int16_t Game::col_detectHit(LivePGE *pge, int16_t arg2, int16_t arg4, col_Callback1 callback1, col_Callback2 callback2, int16_t argA, int16_t argC) {
 	debug(DBG_COL, "col_detectHit()");
-	int16_t pos_dx, pos_dy, var8, varA;
+	int pos_dx, pos_dy, var8, varA;
 	int16_t collision_score = 0;
 	int8_t pge_room = pge->room_location;
 	if (pge_room < 0 || pge_room >= 0x40) {
@@ -246,7 +242,7 @@ int16_t Game::col_detectHit(LivePGE *pge, int16_t arg2, int16_t arg4, col_Callba
 	}
 	int16_t grid_pos_x = (pge->pos_x + 8) >> 4;
 	int16_t grid_pos_y = (pge->pos_y / 72);
-	if (grid_pos_y >= 0 && grid_pos_y <= 2) {
+	if (grid_pos_x >= -1 && grid_pos_x <= 16 && grid_pos_y >= 0 && grid_pos_y <= 2) {
 		grid_pos_y *= 16;
 		collision_score = 0;
 		var8 = 0;
@@ -259,12 +255,12 @@ int16_t Game::col_detectHit(LivePGE *pge, int16_t arg2, int16_t arg4, col_Callba
 		while (varA <= thr) {
 			if (grid_pos_x < 0) {
 				pge_room = _res._ctData[CT_LEFT_ROOM + pge_room];
-				if (pge_room < 0) break;
+				if (unsigned(pge_room) >= 64) break;
 				grid_pos_x += 16;
 			}
 			if (grid_pos_x >= 16) {
 				pge_room = _res._ctData[CT_RIGHT_ROOM + pge_room];
-				if (pge_room < 0) break;
+				if (unsigned(pge_room) >= 64) break;
 				grid_pos_x -= 16;
 			}
 			int16_t slot = col_findSlot(grid_pos_y + grid_pos_x + pge_room * 64);
@@ -493,10 +489,10 @@ int Game::col_detectGunHit(LivePGE *pge, int16_t arg2, int16_t arg4, col_Callbac
 	};
 	int16_t grid_pos_x = (pge->pos_x + 8) >> 4;
 	int16_t grid_pos_y = (pge->pos_y - 8) / 72;
-	if (grid_pos_y >= 0 && grid_pos_y <= 2) {
+	if (grid_pos_x >= -1 && grid_pos_x <= 16 && grid_pos_y >= 0 && grid_pos_y <= 2) {
 		grid_pos_y *= 16;
-		int16_t var8 = 0;
-		int16_t varA = 0;
+		int var8 = 0;
+		int varA = 0;
 		if (argA != 0) {
 			var8 = pos_dy;
 			grid_pos_x += pos_dx;
@@ -505,13 +501,13 @@ int Game::col_detectGunHit(LivePGE *pge, int16_t arg2, int16_t arg4, col_Callbac
 		while (varA <= thr) {
 			if (grid_pos_x < 0) {
 				pge_room = _res._ctData[CT_LEFT_ROOM + pge_room];
-				if (pge_room < 0) { endpoint(-1, false); return 0; }
+				if (unsigned(pge_room) >= 64) { endpoint(-1, false); return 0; }
 				roomOffset -= 256;
 				grid_pos_x += 0x10;
 			}
 			if (grid_pos_x >= 0x10) {
 				pge_room = _res._ctData[CT_RIGHT_ROOM + pge_room];
-				if (pge_room < 0) { endpoint(16, false); return 0; }
+				if (unsigned(pge_room) >= 64) { endpoint(16, false); return 0; }
 				roomOffset += 256;
 				grid_pos_x -= 0x10;
 			}

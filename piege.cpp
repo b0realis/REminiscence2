@@ -1042,19 +1042,19 @@ int Game::pge_o_unk0x40(ObjectOpcodeArgs *args) {
 	}
 	int16_t grid_pos_x = (args->pge->pos_x + 8) >> 4;
 	int16_t grid_pos_y = args->pge->pos_y / 72;
-	if (grid_pos_y >= 0 && grid_pos_y <= 2) {
+	if (unsigned(grid_pos_x) < 16 && unsigned(grid_pos_y) < 3) {
 		grid_pos_y *= 16;
-		int16_t _cx = args->a;
+		int _cx = args->a;
 		if (_pge_currentPiegeFacingDir) {
 			_cx = -_cx;
 		}
-		int8_t _bl;
+		uint8_t _bl;
 		if (_cx >= 0) {
 			if (_cx > 0x10) {
 				_cx = 0x10;
 			}
 			int8_t *var2 = &_res._ctData[0x100] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + grid_pos_x;
-			uint8_t *var4 = _col_activeCollisionSlots + col_area * 0x30 + grid_pos_y + grid_pos_x;
+			int cell = col_area * 0x30 + grid_pos_y + grid_pos_x;
 			int16_t var12 = grid_pos_x;
 			--_cx;
 			do {
@@ -1063,14 +1063,15 @@ int Game::pge_o_unk0x40(ObjectOpcodeArgs *args) {
 					--col_area;
 					if (col_area < 0) return 0;
 					pge_room = _res._ctData[CT_LEFT_ROOM + pge_room];
-					if (pge_room < 0) return 0;
+					if (unsigned(pge_room) >= 64) return 0;
 					var12 = 15;
 					var2 = &_res._ctData[0x101] + pge_room * 0x70 + grid_pos_y * 2 + 15 + 0x10;
-					var4 = var4 - 31;
+					cell -= 31;
 				}
-				--var4;
-				_bl = *var4;
-				if (_bl >= 0) {
+				--cell;
+				if (unsigned(cell) >= sizeof(_col_activeCollisionSlots)) return 0;
+				_bl = _col_activeCollisionSlots[cell];
+				if (unsigned(_bl) < _col_curPos) {
 					CollisionSlot *col_slot = _col_slotsTable[_bl];
 					do {
 						if (args->pge != col_slot->live_pge && (col_slot->live_pge->flags & 4)) {
@@ -1091,7 +1092,7 @@ int Game::pge_o_unk0x40(ObjectOpcodeArgs *args) {
 				_cx = 0x10;
 			}
 			int8_t *var2 = &_res._ctData[0x101] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + grid_pos_x;
-			uint8_t *var4 = _col_activeCollisionSlots + 1 + col_area * 0x30 + grid_pos_y + grid_pos_x;
+			int cell = 1 + col_area * 0x30 + grid_pos_y + grid_pos_x;
 			int16_t var12 = grid_pos_x;
 			--_cx;
 			do {
@@ -1100,15 +1101,16 @@ int Game::pge_o_unk0x40(ObjectOpcodeArgs *args) {
 					++col_area;
 					if (col_area > 2) return 0;
 					pge_room = _res._ctData[CT_RIGHT_ROOM + pge_room];
-					if (pge_room < 0) return 0;
+					if (unsigned(pge_room) >= 64) return 0;
 
 					var12 = 0;
 					var2 = &_res._ctData[0x101] + pge_room * 0x70 + grid_pos_y * 2 + 0x10;
-					var4 += 32;
+					cell += 32;
 				}
-				var4++;
-				_bl = *var4;
-				if (_bl >= 0) {
+				cell++;
+				if (unsigned(cell) >= sizeof(_col_activeCollisionSlots)) return 0;
+				_bl = _col_activeCollisionSlots[cell];
+				if (unsigned(_bl) < _col_curPos) {
 					CollisionSlot *col_slot = _col_slotsTable[_bl];
 					do {
 						if (args->pge != col_slot->live_pge && (col_slot->live_pge->flags & 4)) {
@@ -1467,11 +1469,9 @@ int Game::pge_op_setCollisionState2(ObjectOpcodeArgs *args) {
 }
 
 int Game::pge_op_saveState(ObjectOpcodeArgs *args) {
-	_saveStateCompleted = true;
-	_validSaveState = saveGameState(kIngameSaveSlot);
-	if (_validSaveState && g_options.play_gamesaved_sound) {
-		_mix.play(Resource::_gameSavedSoundData, Resource::_gameSavedSoundLen, 8000, Mixer::MAX_VOLUME);
-	}
+	// This opcode runs *inside* the actor's current rule. Wait for its transition,
+	// the remaining actors and any room change before taking the snapshot.
+	_checkpointPending = _demoBin == -1;
 	return 0xFFFF;
 }
 
@@ -1480,7 +1480,7 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 	LivePGE *_si = args->pge;
 	int8_t pge_room = _si->room_location;
 	if (pge_room < 0 || pge_room >= 0x40) return 0;
-	int8_t _bl;
+	uint8_t _bl;
 	int col_area = 0;
 	int8_t *ct_data;
 	if (_currentRoom == pge_room) {
@@ -1494,9 +1494,9 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 	}
 	int16_t grid_pos_x = (_si->pos_x + 8) >> 4;
 	int16_t grid_pos_y = (_si->pos_y / 72);
-	if (grid_pos_y >= 0 && grid_pos_y <= 2) {
+	if (unsigned(grid_pos_x) < 16 && unsigned(grid_pos_y) < 3) {
 		grid_pos_y *= 16;
-		int16_t _cx = args->a;
+		int _cx = args->a;
 		if (_pge_currentPiegeFacingDir) {
 			_cx = -_cx;
 		}
@@ -1505,8 +1505,8 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 				_cx = 0x10;
 			}
 			ct_data = &_res._ctData[0x100] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + grid_pos_x;
-			uint8_t *var4 = _col_activeCollisionSlots + col_area * 0x30 + grid_pos_y + grid_pos_x;
-			++var4;
+			int cell = col_area * 0x30 + grid_pos_y + grid_pos_x;
+			++cell;
 			++ct_data;
 			int16_t varA = grid_pos_x;
 			do {
@@ -1515,14 +1515,15 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 					--col_area;
 					if (col_area < 0) return 0;
 					pge_room = _res._ctData[CT_LEFT_ROOM + pge_room];
-					if (pge_room < 0) return 0;
+					if (unsigned(pge_room) >= 64) return 0;
 					varA = 0xF;
 					ct_data = &_res._ctData[0x101] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + varA;
-					var4 -= 0x1F;
+					cell -= 0x1F;
 				}
-				--var4;
-				_bl = *var4;
-				if (_bl >= 0) {
+				--cell;
+				if (unsigned(cell) >= sizeof(_col_activeCollisionSlots)) return 0;
+				_bl = _col_activeCollisionSlots[cell];
+				if (unsigned(_bl) < _col_curPos) {
 					CollisionSlot *collision_slot = _col_slotsTable[_bl];
 					do {
 						_si = collision_slot->live_pge;
@@ -1545,7 +1546,7 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 				_cx = 0x10;
 			}
 			ct_data = &_res._ctData[0x101] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + grid_pos_x;
-			uint8_t *var4 = _col_activeCollisionSlots + 1 + col_area * 0x30 + grid_pos_y + grid_pos_x;
+			int cell = 1 + col_area * 0x30 + grid_pos_y + grid_pos_x;
 			int16_t varA = grid_pos_x;
 			goto loc_0_15446;
 			do {
@@ -1554,15 +1555,16 @@ int Game::pge_o_unk0x6A(ObjectOpcodeArgs *args) {
 					++col_area;
 					if (col_area > 2) return 0;
 					pge_room = _res._ctData[CT_RIGHT_ROOM + pge_room];
-					if (pge_room < 0) return 0;
+					if (unsigned(pge_room) >= 64) return 0;
 					varA = 0;
 					ct_data = &_res._ctData[0x100] + pge_room * 0x70 + grid_pos_y * 2 + 0x10 + varA;
-					var4 += 0x20;
+					cell += 0x20;
 				}
 loc_0_15446:
-				_bl = *var4;
-				++var4;
-				if (_bl >= 0) {
+				if (unsigned(cell) >= sizeof(_col_activeCollisionSlots)) return 0;
+				_bl = _col_activeCollisionSlots[cell];
+				++cell;
+				if (unsigned(_bl) < _col_curPos) {
 					CollisionSlot *collision_slot = _col_slotsTable[_bl];
 					do {
 						_si = collision_slot->live_pge;
@@ -1678,10 +1680,12 @@ int Game::pge_o_unk0x71(ObjectOpcodeArgs *args) {
 }
 
 int Game::pge_o_unk0x72(ObjectOpcodeArgs *args) {
-	int8_t *grid_data = &_res._ctData[0x100] + args->pge->room_location * 0x70;
-	int16_t pge_pos_y = ((args->pge->pos_y / 36) & ~1) + args->a;
-	int16_t pge_pos_x = (args->pge->pos_x + 8) >> 4;
-	grid_data += pge_pos_y * 16 + pge_pos_x;
+	const int room = args->pge->room_location;
+	const int y = ((args->pge->pos_y / 36) & ~1) + args->a;
+	const int offset = y * 16 + ((args->pge->pos_x + 8) >> 4);
+	if (room >= 64 || offset < 0 || offset >= 0x70)
+		return 0xFFFF;
+	int8_t *grid_data = &_res._ctData[0x100 + room * 0x70 + offset];
 
 	CollisionSlot2 *_di = _col_slots2Next;
 	int count = 256; // ARRAYSIZE(_col_slots2)
@@ -1690,7 +1694,9 @@ int Game::pge_o_unk0x72(ObjectOpcodeArgs *args) {
 			_di = _di->next_slot;
 			--count;
 		} else {
-			memcpy(_di->unk2, _di->data_buf, _di->data_size + 1);
+			const unsigned length = unsigned(_di->data_size) + 1;
+			if (length <= sizeof(_di->data_buf) && offset + length <= 0x70)
+				memcpy(grid_data, _di->data_buf, length);
 			break;
 		}
 	}
@@ -1881,8 +1887,9 @@ int Game::pge_o_unk0x7F(ObjectOpcodeArgs *args) {
 	LivePGE *_si = args->pge;
 	uint8_t var4 = _si->collision_slot;
 	uint8_t var2 = _si->index;
-	while (var4 != 0xFF) {
+	for (unsigned left = _col_curPos; left && var4 < _col_curPos; --left) {
 		CollisionSlot *slot = _col_slotsTable[var4];
+		var4 = 0xFF; // An actor activated mid-tick may have no entry in this chain.
 		while (slot) {
 			if (slot->live_pge != args->pge) {
 				if (slot->live_pge->init_PGE->object_type == 3 && var2 != slot->live_pge->ref_inventory_PGE) {
@@ -2122,13 +2129,12 @@ int Game::pge_updateCollisionState(LivePGE *pge, int16_t pge_dy, uint8_t value) 
             (_pge_currentPiegeFacingDir ? int(pge_collision_data_len) - 1 : 0);
         if (pge_collision_data_len == 0 || pge_collision_data_len > sizeof(_col_slots2[0].data_buf) ||
             offset < 0 || offset + pge_collision_data_len > 0x70) return 0;
-		grid_data += pge_pos_x + pge_pos_y * 16;
+		grid_data += offset;
 
 		CollisionSlot2 *slot1 = _col_slots2Next;
 		int16_t i = 255;
 		if (_pge_currentPiegeFacingDir) {
 			i = pge_collision_data_len - 1;
-			grid_data -= i;
 		}
 		while (slot1) {
 			if (slot1->unk2 == grid_data) {
@@ -2184,7 +2190,7 @@ int Game::pge_updateCollisionState(LivePGE *pge, int16_t pge_dy, uint8_t value) 
 
 int Game::pge_ZOrder(LivePGE *pge, int16_t num, pge_ZOrderCallback compare, uint16_t unk) {
 	uint8_t slot = pge->collision_slot;
-	while (slot != 0xFF) {
+	for (unsigned left = _col_curPos; left && slot < _col_curPos; --left) {
 		CollisionSlot *cs = _col_slotsTable[slot];
 		if (cs == 0) {
 			return 0;

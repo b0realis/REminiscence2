@@ -942,7 +942,7 @@ int playProject(const std::filesystem::path &path, const assets::Source &source,
 				if (scene.handleMenuInput(campaign, profileDirectory)) {
 					continue;
 				}
-				if (campaign) campaign->poll(scene);
+				scene.pollProgress(campaign);
 				const bool restart = stub->_pi.enter;
 				if (scene.dead() && !scene.paused() && restart && !previousRestart) {
 					stub->_pi.enter = false;

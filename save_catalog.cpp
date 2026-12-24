@@ -26,7 +26,7 @@ bool header(File &file, int &version, int &room) {
 		if (parsed.ec != std::errc{} || room < 0 || room >= 64)
 			room = -1;
 	}
-	return version == 2 || version == 3 || version == 4;
+	return version >= 2 && version <= 5;
 }
 bool link(uint32_t value, unsigned limit) {
 	return value == UINT32_MAX || value < limit;
@@ -149,17 +149,34 @@ bool validate(File &file, unsigned entities, int &version, std::string &reason, 
 		return bad();
 	for (unsigned i = 0; i < collisions; ++i) {
 		std::array<uint8_t, 25> entry{};
-		if (file.read(entry.data(), entry.size()) != entry.size() || !link(be32(entry.data()), i) ||
-		    !link(be32(entry.data() + 4), grid.size()) || entry[8] > 16)
+		if (file.read(entry.data(), entry.size()) != entry.size() || !link(be32(entry.data()), i))
 			return bad();
 		const uint32_t offset = be32(entry.data() + 4);
-		if (offset != UINT32_MAX && offset + entry[8] > grid.size())
+		// The stored value is the last byte index, not a byte count. The
+		// restore opcode copies data_size + 1 bytes within a single room.
+		const unsigned length = unsigned(entry[8]) + 1;
+		if (length > 16 || offset >= grid.size() || offset % 0x70 + length > 0x70)
 			return bad();
 	}
 	if (version >= 3) {
 		uint8_t gun[2];
 		if (file.read(gun, sizeof(gun)) != sizeof(gun))
 			return bad();
+	}
+	if (version >= 5) {
+		uint8_t runtime[5];
+		if (file.read(runtime, sizeof(runtime)) != sizeof(runtime) || runtime[1] > 1 ||
+		    runtime[2] > 15)
+			return bad();
+		const unsigned messages = runtime[3] * 256 + runtime[4];
+		if (messages > 256)
+			return bad();
+		for (unsigned i = 0; i < messages; ++i) {
+			uint8_t row[4];
+			if (file.read(row, sizeof(row)) != sizeof(row) ||
+			    row[0] >= entities || row[1] >= entities)
+				return bad();
+		}
 	}
 	if (version >= 4) {
 		std::array<uint8_t, 20> metadata{};

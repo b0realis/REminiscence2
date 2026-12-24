@@ -1069,27 +1069,10 @@ void SystemStub_SDL::processEvent(const SDL_Event &raw, bool &paused) {
 			case SDLK_i:
 				_pi.dbgMask ^= PlayerInput::DF_SETLIFE;
 				break;
-			case SDLK_s:
-				_pi.save = true;
-				break;
-			case SDLK_l:
-				_pi.load = true;
-				break;
-			case SDLK_r:
-				_pi.rewind = true;
-				break;
 			case SDLK_g:
 				_pi.dbgMask ^= PlayerInput::DF_AUTOZOOM;
 				info("Auto zoom %s",
 				     (_pi.dbgMask & PlayerInput::DF_AUTOZOOM) ? "enabled" : "disabled");
-				break;
-			case SDLK_KP_PLUS:
-			case SDLK_PAGEUP:
-				_pi.stateSlot = 1;
-				break;
-			case SDLK_KP_MINUS:
-			case SDLK_PAGEDOWN:
-				_pi.stateSlot = -1;
 				break;
 			}
 			break;
@@ -1113,6 +1096,20 @@ void SystemStub_SDL::processEvent(const SDL_Event &raw, bool &paused) {
 	case SDL_KEYDOWN:
 		if (_menuInputEnabled && ev.key.repeat)
 			break;
+		// Latch on the first press. Releasing Ctrl before the letter used to
+		// lose the request, and releasing it after a movie could save on exit.
+		if (_gameplayActive && !ev.key.repeat && (ev.key.keysym.mod & KMOD_CTRL) &&
+		    !(ev.key.keysym.mod & (KMOD_ALT | KMOD_GUI))) {
+			switch (ev.key.keysym.sym) {
+			case SDLK_s: _pi.save = true; break;
+			case SDLK_l: _pi.load = true; break;
+			case SDLK_r: _pi.rewind = true; break;
+			case SDLK_KP_PLUS:
+			case SDLK_PAGEUP: _pi.stateSlot = 1; break;
+			case SDLK_KP_MINUS:
+			case SDLK_PAGEDOWN: _pi.stateSlot = -1; break;
+			}
+		}
 		if (ev.key.keysym.mod & (KMOD_ALT | KMOD_CTRL)) {
 			break;
 		}

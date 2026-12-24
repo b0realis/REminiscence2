@@ -164,6 +164,7 @@ void CampaignRun::enter(Scene &scene) {
 		}
 	}
 	resumeLevel = false;
+	retryPending = false;
 	lastSave = g._stub->getTimeStamp();
 	if (scene.canSave()) {
 		capture(scene);
@@ -212,6 +213,7 @@ bool CampaignRun::save(Scene &scene, std::string &reason) {
 		capture(scene);
 		store();
 		scene.acknowledgeCheckpoint();
+		retryPending = false;
 		lastSave = scene.game()._stub->getTimeStamp();
 		reason = "Campaign saved";
 		return true;
@@ -228,6 +230,7 @@ bool CampaignRun::load(Scene &scene, std::string &reason) {
 		scene.restoreSession(next.levels.at(next.stage)); // validate before swapping shared state
 		progress = std::move(next);
 		scene.bindCampaign(this);
+		retryPending = false;
 		lastSave = scene.game()._stub->getTimeStamp();
 		reason = "Campaign restored";
 		return true;
@@ -240,23 +243,22 @@ void CampaignRun::poll(Scene &scene) {
 	auto &g = scene.game();
 	auto &input = g._stub->_pi;
 	std::string reason;
-	if (input.load) {
-		input.load = false;
-		load(scene, reason);
+	if (input.load || input.save) {
+		const bool restore = input.load;
+		input.load = input.save = false;
+		const bool ok = restore ? load(scene, reason) : save(scene, reason);
 		scene.message(reason);
-		g._stub->notify(reason, false);
-	} else if (input.save) {
-		input.save = false;
-		save(scene, reason);
-		scene.message(reason);
-		g._stub->notify(reason, false);
-	} else if ((scene.checkpointRequested() || g._stub->getTimeStamp() - lastSave >= 10000) &&
+		g._stub->notify(reason, !ok);
+	} else if (((scene.checkpointRequested() && !retryPending) ||
+	            g._stub->getTimeStamp() - lastSave >= 10000) &&
 	           scene.canSave()) {
-		save(scene, reason);
-		scene.acknowledgeCheckpoint();
-		lastSave = g._stub->getTimeStamp();
-		if (reason != "Campaign saved")
+		if (!save(scene, reason)) {
+			// Keep the request live, but don't hammer a failing disk every frame.
+			retryPending = true;
+			lastSave = g._stub->getTimeStamp();
 			scene.message(reason);
+			g._stub->notify(reason, true);
+		}
 	}
 }
 } // namespace editor

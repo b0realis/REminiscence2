@@ -33,8 +33,8 @@ bool validState(const Snapshot &s, std::string &reason) {
 	int version;
 	if (!saves::validate(f, s.entities, version, reason, s.edition, s.level, s.fingerprint))
 		return false;
-	if (version != 4) {
-		reason = "Autosaves require state format 4.";
+	if (version < 4) {
+		reason = "Save bundles require an asset-aware state format.";
 		return false;
 	}
 	// Bind the summary to the serialized state, rather than trusting UI metadata.
@@ -43,10 +43,9 @@ bool validState(const Snapshot &s, std::string &reason) {
 	if (s.state[38] != s.skill || s.state[hero + 7] != s.room ||
 	    int(s.state[hero + 8] * 256 + s.state[hero + 9]) != s.health)
 		return false;
-	const size_t collisions = (uint32_t(s.state[43]) << 24) | (uint32_t(s.state[44]) << 16) |
-	                          (uint32_t(s.state[45]) << 8) | s.state[46];
-	const size_t count = collisions == UINT32_MAX ? 0 : collisions;
-	return s.state.size() == 38 + 13 + s.entities * 30 + 0x1C00 + count * 25 + 22;
+	// validate() already requires exact EOF after the version-specific payload.
+	reason.clear();
+	return true;
 }
 } // namespace
 std::string filename(int edition, unsigned slot) {

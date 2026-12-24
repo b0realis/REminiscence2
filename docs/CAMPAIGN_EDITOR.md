@@ -113,7 +113,9 @@ Native QoL Save/Load and death recovery use the campaign checkpoint too. Custom
 scene death uses Enter to restore it. Ordinary game saves stay separate.
 
 Standalone custom playtests also retain a complete in-memory checkpoint, including
-doors, timers and named quest items. Death/restart returns to that state; before
+doors, timers and named quest items. Press **Ctrl+S** to set it anywhere during
+play and **Ctrl+L** to restore it repeatedly, even in a room without a checkpoint
+node. Death/restart returns to that state. Before
 the first checkpoint it restarts the project. Stop and Play creates a fresh test.
 Disconnecting a controller pauses custom actors and node timers. Reconnect or use
 the keyboard, then press Enter/confirm once to resume; this press does not operate
@@ -191,7 +193,11 @@ and optional test stage; payloads contain no absolute asset/project paths.
 FNV identity is a compatibility check, not a security signature.
 
 Each level snapshot (maximum 2 MiB) contains the validated native save payload as
-hex plus graph/dialogue/timer/message state. Runtime pointers are never serialized.
+hex plus graph, dialogue and timer state. Scene schema 2 stores actor messages
+and damage protection in native format 5. The reader also accepts scene schema 1
+with its separate message list and version 4 payload. The campaign document
+stays at schema 1. Older players cannot load newly saved scenes.
+Runtime pointers are never serialized.
 The existing resource-aware native save validator checks actor links, scripts,
 animations and asset fingerprint before decoding. All graph indices, lengths and
 integer bounds and dialogue-queue consistency are checked before mutating the

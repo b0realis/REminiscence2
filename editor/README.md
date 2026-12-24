@@ -31,6 +31,11 @@ and editor-only builds on Windows, Linux and both Mac architectures. Native
 campaign and whole-campaign playtests require the player beside the editor;
 custom-room playtests run inside the editor.
 
+While playing a custom room, press **Ctrl+S** before a tricky jump or switch
+and **Ctrl+L** to try it again. The checkpoint lives in memory until you stop
+the test. In a whole campaign these keys use its single on-disk checkpoint.
+See [campaign progress](../docs/CAMPAIGN_EDITOR.md#boundaries) for details.
+
 From the development checkout, after building locally:
 
 ```sh

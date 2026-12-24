@@ -29,6 +29,7 @@ struct CampaignRun {
 	std::filesystem::path path;
 	bool resumeLevel = false;
 	uint32_t lastSave = 0;
+	bool retryPending = false;
 	void enter(Scene &);
 	void capture(Scene &);
 	bool save(Scene &, std::string &reason);
