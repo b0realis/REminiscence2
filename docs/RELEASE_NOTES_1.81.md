@@ -76,6 +76,6 @@ The Mac apps are ad-hoc signed and have no Apple notarization.
 [Editor guide](https://github.com/b0realis/REminiscence2/blob/v1.81/editor/README.md) ·
 [Build guide](https://github.com/b0realis/REminiscence2/blob/v1.81/docs/BUILDING.md) ·
 [Validation](https://github.com/b0realis/REminiscence2/blob/v1.81/docs/VALIDATION.md) ·
-[1.80 feature overview and gallery](https://github.com/b0realis/REminiscence2/releases/tag/v1.80)
+[1.80 feature overview and gallery](RELEASE_NOTES_1.80.md)
 
 With thanks to Delphine Software and everyone who has kept Flashback playable.

@@ -6,6 +6,8 @@ Lab** into the desktop downloads, alongside the Flashback player and its QoL
 tools. It is a community homage to **Delphine Software**, the original authors,
 and the people who preserved and maintained this game.
 
+> These notes are archived. [Download the current preview](https://github.com/b0realis/REminiscence2/releases).
+
 ## New since the 1.35 release
 
 - **Separate visual editor:** four workspaces for level artwork/collision,
@@ -22,7 +24,7 @@ and the people who preserved and maintained this game.
   and incompatible edits require restarting. Original resource limits remain,
   including New Washington's full actor allocation. Copies stay within the
   same level and asset edition. See the
-  [native editing limits](https://github.com/b0realis/REminiscence2/blob/v1.80/docs/NATIVE_CAMPAIGN_MODULES.md).
+  [native editing limits](NATIVE_CAMPAIGN_MODULES.md).
 - **Play from the room you are editing:** session-only test positions and graph
   node selection make room/puzzle checks quicker. Custom scenes use Stop → edit
   → Play. Native and whole-campaign playtests use the separate player.
@@ -41,7 +43,7 @@ and the people who preserved and maintained this game.
   focused fixes. Windows editor compilation and the node-dragging sanitizer
   failure are fixed in the included 1.79 patch.
 - **Build it yourself:** a new
-  [standalone guide](https://github.com/b0realis/REminiscence2/blob/v1.80/docs/BUILDING.md)
+  [standalone guide](BUILDING.md)
   covers Windows, Linux and both Mac architectures, complete builds, player-only
   builds, editor-only builds, tests, optional dependencies and troubleshooting.
 - **Desktop packaging:** ZIP/tar downloads contain the player and separate
@@ -82,11 +84,11 @@ Original Flashback artwork belongs to its respective rights holders.
 
 | Jungle | New Washington | Death Tower |
 | :---: | :---: | :---: |
-| ![Jungle](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level1.png) | ![New Washington](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level2.png) | ![Death Tower](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level3.png) |
+| ![Jungle](screenshots/amiga-level1.png) | ![New Washington](screenshots/amiga-level2.png) | ![Death Tower](screenshots/amiga-level3.png) |
 | Earth | Paradise | Alien world |
-| ![Earth](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level4.png) | ![Paradise](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level5.png) | ![Alien world](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/amiga-level6.png) |
+| ![Earth](screenshots/amiga-level4.png) | ![Paradise](screenshots/amiga-level5.png) | ![Alien world](screenshots/amiga-level6.png) |
 
-![QoL controls and keyboard preview](https://raw.githubusercontent.com/b0realis/REminiscence2/v1.80/docs/screenshots/qol-keyboard-1.25.png)
+![QoL controls and keyboard preview](screenshots/qol-keyboard-1.25.png)
 
 ## Downloads and first launch
 
@@ -119,6 +121,6 @@ player; the desktop editor is not included in its APK. Physical Quest/Steam Deck
 testing, complete human playthroughs, additional Sega CD pressings and real
 Macintosh asset validation remain outstanding. Automated CI is not a substitute
 for those device/gameplay checks. See the
-[editor guide](https://github.com/b0realis/REminiscence2/blob/v1.80/editor/README.md)
-and [validation records](https://github.com/b0realis/REminiscence2/blob/v1.80/docs/VALIDATION.md)
+[editor guide](../editor/README.md)
+and [validation records](VALIDATION.md)
 for the supported workflows and their limits.

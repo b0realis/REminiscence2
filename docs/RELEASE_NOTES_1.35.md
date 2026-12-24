@@ -5,48 +5,12 @@ flexible presentation and better ways to keep your progress. This **1.35 preview
 combines the latest fixes with the features from the earlier releases—a thank-you
 to Delphine Software and the people who have kept this game playable.
 
-## Snapshots
+## Archived gallery
 
-**Six of the seven Amiga levels, captured in 1.35.** Click any image for the
-full-size view. Original 256×224 pixels are enlarged 3× with nearest-neighbour
-sampling.
-
-| Level 1 | Level 2 | Level 3 |
-| :---: | :---: | :---: |
-| <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level1-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level1-1.35.png" alt="Amiga level 1 in REminiscence2 1.35" width="240"></a> | <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level2-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level2-1.35.png" alt="Amiga level 2 in REminiscence2 1.35" width="240"></a> | <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-death-tower-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-death-tower-1.35.png" alt="Amiga level 3 in REminiscence2 1.35" width="240"></a> |
-| **Level 4** | **Level 6** | **Level 7** |
-| <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level4-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level4-1.35.png" alt="Amiga level 4 in REminiscence2 1.35" width="240"></a> | <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level6-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level6-1.35.png" alt="Amiga level 6 in REminiscence2 1.35" width="240"></a> | <a href="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level7-1.35.png"><img src="https://github.com/b0realis/REminiscence2/releases/download/v1.35/amiga-level7-1.35.png" alt="Amiga level 7 in REminiscence2 1.35" width="240"></a> |
-
-### QoL controls and keyboard preview
-
-Open **Esc / F10 → Controls**. Select a coloured key or its action to rebind it;
-the highlighted keys and arrows follow your bindings. The preview below shows
-the actual 1.35 overlay over Amiga gameplay.
-
-![Interactive QoL keyboard action guide in 1.35](https://github.com/b0realis/REminiscence2/releases/download/v1.35/qol-keyboard-1.35.png)
-
-**One-click presentation presets.** Classic pixels, Widescreen scenery and
-Smooth widescreen share the live Graphics page with display modes and filters.
-
-![Presentation presets and display controls in 1.35](https://github.com/b0realis/REminiscence2/releases/download/v1.35/qol-presentation-1.35.png)
-
-<details>
-<summary>More snapshots: Sega CD jungle and the native-resolution QoL menu</summary>
-
-**Sega CD jungle, running in 1.35.** Original game pixels enlarged 3×.
-
-![Sega CD jungle gameplay in 1.35](https://github.com/b0realis/REminiscence2/releases/download/v1.35/segacd-jungle-1.35.png)
-
-**The same presets at 256×224.** The compact menu scrolls its settings while
-keeping Resume and the turquoise EXIT GAME button visible.
-
-![Native-resolution presentation menu in 1.35](https://github.com/b0realis/REminiscence2/releases/download/v1.35/qol-native-presentation-1.35.png)
-
-</details>
-
-These are captures from the 1.35 engine and production overlay. Menu captures
-use controlled session settings; gameplay uses player-supplied original assets.
-Flashback artwork belongs to its respective rights holders.
+The original 1.35 downloads and gallery attachments have been retired.
+The [project gallery](screenshots/README.md) includes preserved captures of
+the same levels, keyboard controls, graphics settings and Sega CD gameplay
+from other builds. [Download the current preview](https://github.com/b0realis/REminiscence2/releases).
 
 ## New in 1.31–1.35
 

@@ -68,7 +68,7 @@ cd REminiscence2
 For a fixed release, check out its tag before configuring, for example:
 
 ```sh
-git checkout v1.80
+git checkout v1.81
 ```
 
 Alternatively, extract the release's `REminiscence2-VERSION-source.tar.gz` and

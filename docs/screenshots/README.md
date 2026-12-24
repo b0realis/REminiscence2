@@ -2,9 +2,47 @@
 
 # REminiscence2 screenshots
 
-Select an image to view its full resolution. The new sections use synthetic
-session data and original preview patterns; the older gameplay captures below
-were made with player-supplied Amiga assets in `0.1.0-dev`.
+Select a capture to see it at full size. The version in each heading identifies
+the build used for that section.
+
+## Conrad in motion (1.81)
+
+![Walking, running, jumping, rolling, hanging, climbing, aiming, standing fire and crouched fire](conrad-in-motion-1.81.png)
+
+A sheet of nine gameplay frames, cropped and enlarged 4× with nearest-neighbour
+sampling. The first and last rows use the jungle and alien world from the
+Amiga campaign. The middle row shows the same movement in the editable
+[Systems Lab](../../examples/editor/systems-lab/README.md). The action labels
+were added for this guide. See [movement practice](../../manual.md#movement-practice).
+
+![Conrad draws, fires an orange laser at a mutant and holsters his pistol](laser-pistol-1.81.gif)
+
+This silent loop uses 77 consecutive gameplay frames from a staged Amiga combat
+test. The player and enemy were positioned in a jungle room for the capture.
+The engine handled the shot and enemy response. The view is cropped around
+the action and slowed down, especially while the beam travels.
+
+## In-game settings (1.81)
+
+The production overlay with test preferences over paused Amiga gameplay.
+Select a key or callout to rebind it. Choose **Enhancements → Pistol style**
+to switch from Original to Heavy / red or Laser.
+
+![Keyboard diagram showing the default controls](qol-controls-1.81.png)
+![Pistol style and laser colour in Enhancements](qol-enhancements-1.81.png)
+
+## From a hit to a green light (1.81)
+
+| Calibration bay | Repair workshop | Moving-target gallery |
+| :---: | :---: | :---: |
+| ![Training droid](lab-calibration-1.81.png) | ![Workshop exoskeleton](lab-workshop-1.81.png) | ![Upper firing deck and green hit lamp](lab-gallery-1.81.png) |
+
+These 2× captures come from the five-room Systems Lab walkthrough using Amiga
+gameplay data. The graph below shows the actual module in the editor with
+**Frame all** selected. Follow the **Hit** output to see how another hit
+restarts the green pulse.
+
+![The moving target and its signal connections](editor-moving-target-1.81.png)
 
 ## Display modes and xBRZ (1.30)
 
@@ -228,7 +266,7 @@ Flashback was created by Delphine Software. Its original artwork and other game
 content remain copyrighted by their respective rights holders. These screenshots
 document the engine's gameplay and interface; the engine's GPL license does not
 grant rights in the game artwork shown. The SPDX notice above covers this
-project-written gallery text, not the PNGs.
+project-written gallery text. Images and animations retain their own rights.
 
 The QoL interface is REminiscence2 work using the MIT-licensed Dear ImGui UI
 and font. Dependency notices are retained in
